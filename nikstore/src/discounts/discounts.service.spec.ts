@@ -1,9 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Types } from 'mongoose';
-import { DiscountsService } from './discounts.service';
+import { DiscountsService, isWithinDiscountWindow } from './discounts.service';
 import { Discount } from './schemas/discount.schema';
 import { DiscountUsage } from './schemas/discount-usage.schema';
 import { AppLoggerService } from '../common/logger/app-logger.service';
@@ -364,6 +368,151 @@ describe('DiscountsService — coupon claim / release', () => {
     expect(discountModel.updateOne).toHaveBeenCalledWith(
       { _id: did, usageCount: { $gt: 0 } },
       { $inc: { usageCount: -1 } },
+    );
+  });
+});
+
+describe('isWithinDiscountWindow', () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  const day = (n: number) => new Date(now.getTime() + n * 86_400_000);
+
+  it('is live when no dates are set', () => {
+    expect(isWithinDiscountWindow({}, now)).toBe(true);
+    expect(
+      isWithinDiscountWindow({ startDate: null, endDate: null }, now),
+    ).toBe(true);
+  });
+
+  it('start date only: live once it has started, no end', () => {
+    expect(isWithinDiscountWindow({ startDate: day(-1) }, now)).toBe(true);
+    expect(isWithinDiscountWindow({ startDate: day(1) }, now)).toBe(false);
+  });
+
+  it('end date only: live until it ends', () => {
+    expect(isWithinDiscountWindow({ endDate: day(1) }, now)).toBe(true);
+    expect(isWithinDiscountWindow({ endDate: day(-1) }, now)).toBe(false);
+  });
+
+  it('both dates: live only between them', () => {
+    expect(
+      isWithinDiscountWindow({ startDate: day(-1), endDate: day(1) }, now),
+    ).toBe(true);
+    expect(
+      isWithinDiscountWindow({ startDate: day(1), endDate: day(2) }, now),
+    ).toBe(false);
+    expect(
+      isWithinDiscountWindow({ startDate: day(-2), endDate: day(-1) }, now),
+    ).toBe(false);
+  });
+
+  it('accepts ISO strings (dates come back from Redis as strings)', () => {
+    expect(
+      isWithinDiscountWindow(
+        { startDate: day(-1).toISOString(), endDate: day(1).toISOString() },
+        now,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('DiscountsService — validation, delete and the active-discount query', () => {
+  let service: DiscountsService;
+  const discountModel = {
+    create: jest.fn(),
+    findOne: jest.fn(),
+    findById: jest.fn(),
+    findByIdAndDelete: jest.fn(),
+    find: jest.fn(),
+  };
+  const redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DiscountsService,
+        { provide: getModelToken(Discount.name), useValue: discountModel },
+        { provide: getModelToken(DiscountUsage.name), useValue: {} },
+        {
+          provide: AppLoggerService,
+          useValue: {
+            setContext: jest.fn(),
+            log: jest.fn(),
+            warn: jest.fn(),
+            error: jest.fn(),
+            debug: jest.fn(),
+          },
+        },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
+        { provide: REDIS_CLIENT, useValue: redis },
+      ],
+    }).compile();
+    service = module.get(DiscountsService);
+  });
+
+  const dto = (over: Record<string, unknown> = {}) =>
+    ({
+      title: 'x',
+      discountType: 'percentage',
+      value: 10,
+      targetType: 'all',
+      ...over,
+    }) as never;
+
+  it('rejects a 0 value (the admin form defaults to 0, so a forgotten field used to save a useless discount)', async () => {
+    await expect(service.create(dto({ value: 0 }))).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(discountModel.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a percentage above 100', async () => {
+    await expect(service.create(dto({ value: 150 }))).rejects.toThrow(/۱۰۰/);
+  });
+
+  it('allows a fixed amount above 100 (it is toman, not a percentage)', async () => {
+    discountModel.create.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      title: 'x',
+      discountType: 'fixed',
+      value: 50000,
+      toObject: () => ({}),
+    });
+    await expect(
+      service.create(dto({ discountType: 'fixed', value: 50000 })),
+    ).resolves.toBeDefined();
+  });
+
+  it('remove() really deletes the record and clears the active-discount cache', async () => {
+    discountModel.findByIdAndDelete.mockResolvedValue({ _id: 'x' });
+    await service.remove(new Types.ObjectId().toString());
+    expect(discountModel.findByIdAndDelete).toHaveBeenCalled();
+    expect(redis.del).toHaveBeenCalledWith('active_discounts');
+  });
+
+  it('remove() of an unknown id is a 404', async () => {
+    discountModel.findByIdAndDelete.mockResolvedValue(null);
+    await expect(
+      service.remove(new Types.ObjectId().toString()),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('the active-discount query includes open-ended date windows (start only / end only)', async () => {
+    discountModel.find.mockReturnValue({
+      select: () => ({ lean: () => Promise.resolve([]) }),
+    });
+    await service.refreshCache();
+    const [query] = discountModel.find.mock.calls[0] as [
+      { $and: { $or: Record<string, unknown>[] }[] },
+    ];
+    const windows = query.$and[0].$or;
+    expect(windows).toHaveLength(4);
+    expect(windows).toEqual(
+      expect.arrayContaining([
+        { startDate: null, endDate: null },
+        { startDate: { $lte: expect.any(Date) as Date }, endDate: null },
+        { startDate: null, endDate: { $gte: expect.any(Date) as Date } },
+      ]),
     );
   });
 });

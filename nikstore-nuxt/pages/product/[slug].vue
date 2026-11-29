@@ -20,7 +20,11 @@
     </div>
 
     <div class="product-page__body">
-      <p v-if="categoryName" class="product-page__cat">{{ categoryName }}</p>
+      <p v-if="categoryName || product.brand?.name" class="product-page__cat">
+        <NuxtLink v-if="product.brand?.slug" :to="`/products?brand=${product.brand.slug}`" class="product-page__brand">{{ product.brand.name }}</NuxtLink>
+        <span v-if="product.brand?.slug && categoryName"> · </span>
+        <span v-if="categoryName">{{ categoryName }}</span>
+      </p>
       <h1 class="product-page__name">{{ product.name }}</h1>
 
       <div v-if="product.reviewCount" class="product-page__rating">
@@ -286,13 +290,26 @@ const selectedVariant = computed(() => {
   )) ?? null
 })
 
-const displayPrice = computed(() => selectedVariant.value?.price ?? product.value.finalPrice ?? product.value.minPrice ?? 0)
+// The server prices every variant with the active discount engine (variant.finalPrice). Without
+// this the page showed the raw price while the list showed the discounted one.
+const variantDiscounted = computed(() => {
+  const v = selectedVariant.value
+  return !!v && typeof v.finalPrice === 'number' && v.finalPrice < v.price
+})
+const displayPrice = computed(() => {
+  const v = selectedVariant.value
+  if (v) return variantDiscounted.value ? v.finalPrice : v.price
+  return product.value.finalPrice ?? product.value.minPrice ?? 0
+})
 const displayCompare = computed(() => {
-  if (selectedVariant.value) {
-    const cp = selectedVariant.value.comparePrice
-    return cp && cp > selectedVariant.value.price ? cp : null
+  const v = selectedVariant.value
+  if (v) {
+    if (variantDiscounted.value) return Math.max(v.price, v.comparePrice ?? 0)
+    return v.comparePrice && v.comparePrice > v.price ? v.comparePrice : null
   }
-  return product.value.maxComparePrice > product.value.minPrice ? product.value.maxComparePrice : null
+  const p = product.value
+  if (typeof p.finalPrice === 'number' && p.finalPrice < p.minPrice) return Math.max(p.minPrice, p.maxComparePrice ?? 0)
+  return p.maxComparePrice > p.minPrice ? p.maxComparePrice : null
 })
 const discountPct = computed(() => {
   if (!displayCompare.value) return 0
@@ -328,7 +345,7 @@ function addToCart() {
     variantId: selectedVariant.value._id,
     name: product.value.name,
     image: product.value.thumbnail || product.value.images?.[0] || '',
-    price: selectedVariant.value.price,
+    price: displayPrice.value,
     slug: product.value.slug,
     variant: variantLabel,
     qty: qty.value,
@@ -392,6 +409,8 @@ useSeoMeta({
 
 .product-page__body { padding: 18px; }
 
+.product-page__brand { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.product-page__brand:hover { text-decoration: underline; }
 .product-page__cat { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
 .product-page__name { font-size: 17px; font-weight: 800; color: var(--text-primary); line-height: 1.5; margin-bottom: 8px; }
 

@@ -23,6 +23,21 @@ import {
   DiscountCreatedEvent,
 } from '../modules/notification/notification.listener';
 
+/**
+ * A discount is live when "now" is after its start date (if it has one) and before its end
+ * date (if it has one). Either end may be open — "from 1 Dec, no end" and "until 5 Dec" are
+ * valid. (Previously both dates were required together, so a discount with only one date
+ * never became active.)
+ */
+export function isWithinDiscountWindow(
+  d: { startDate?: Date | string | null; endDate?: Date | string | null },
+  now: Date = new Date(),
+): boolean {
+  if (d.startDate && now < new Date(d.startDate)) return false;
+  if (d.endDate && now > new Date(d.endDate)) return false;
+  return true;
+}
+
 const CACHE_KEY = 'active_discounts';
 const CACHE_TTL = 300;
 
@@ -62,7 +77,20 @@ export class DiscountsService {
 
   // ── CRUD ──────────────────────────────────────────────────────
 
+  /** 0 (or a % above 100) is never a meaningful discount — reject it with a clear message. */
+  private assertValueRules(
+    discountType: string | undefined,
+    value: number | undefined,
+  ): void {
+    if (value === undefined) return;
+    if (!(value > 0))
+      throw new BadRequestException('مقدار تخفیف باید بزرگ‌تر از صفر باشد');
+    if (discountType === 'percentage' && value > 100)
+      throw new BadRequestException('درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد');
+  }
+
   async create(dto: CreateDiscountDto): Promise<DiscountDocument> {
+    this.assertValueRules(dto.discountType, dto.value);
     // Validate date range
     if (dto.startDate && dto.endDate) {
       if (new Date(dto.startDate) >= new Date(dto.endDate))
@@ -175,6 +203,13 @@ export class DiscountsService {
 
   async update(id: string, dto: UpdateDiscountDto): Promise<DiscountDocument> {
     this.assertId(id);
+    if (dto.value !== undefined) {
+      const type =
+        dto.discountType ??
+        (await this.discountModel.findById(id).select('discountType').lean())
+          ?.discountType;
+      this.assertValueRules(type, dto.value);
+    }
 
     if (dto.startDate && dto.endDate) {
       if (new Date(dto.startDate) >= new Date(dto.endDate))
@@ -220,14 +255,17 @@ export class DiscountsService {
     return updated;
   }
 
-  async softDelete(id: string): Promise<void> {
+  /**
+   * Deletes the discount for real. It used to only set isActive=false, so a "deleted"
+   * discount stayed in the admin list forever. Past orders keep their own copy of the
+   * discount amount and coupon code, so nothing else depends on the record.
+   */
+  async remove(id: string): Promise<void> {
     this.assertId(id);
-    const result = await this.discountModel.findByIdAndUpdate(id, {
-      $set: { isActive: false },
-    });
+    const result = await this.discountModel.findByIdAndDelete(id);
     if (!result) throw new NotFoundException('تخفیف یافت نشد');
     await this.invalidateCache();
-    this.logger.log('Discount soft-deleted', { id });
+    this.logger.log('Discount deleted', { id });
   }
 
   async toggle(id: string): Promise<DiscountDocument> {
@@ -264,13 +302,20 @@ export class DiscountsService {
       .find({
         isActive: true,
         code: null,
-        $or: [
-          // No time restriction → always active
-          { startDate: null, endDate: null },
-          // Within valid date range
+        $and: [
           {
-            startDate: { $lte: now },
-            endDate: { $gte: now },
+            $or: [
+              // No time restriction → always active
+              { startDate: null, endDate: null },
+              // Started, no end date
+              { startDate: { $lte: now }, endDate: null },
+              // No start date, not yet ended
+              { startDate: null, endDate: { $gte: now } },
+              // Inside a closed range
+              { startDate: { $lte: now }, endDate: { $gte: now } },
+            ],
+          },
+          {
             $or: [
               { maxUsageCount: null },
               { $expr: { $lt: ['$usageCount', '$maxUsageCount'] } },
@@ -513,11 +558,8 @@ export class DiscountsService {
               (d.brandIds ?? []).some((id) => id.toString() === brandId))));
       if (!targetMatch) return false;
 
-      // Time-limited check
-      if (d.startDate && d.endDate) {
-        if (now < new Date(d.startDate) || now > new Date(d.endDate))
-          return false;
-      }
+      // Time window (either end may be open)
+      if (!isWithinDiscountWindow(d, now)) return false;
 
       // Quantity check
       if (d.minQuantity && (!quantity || quantity < d.minQuantity))

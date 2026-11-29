@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { toast } from '../composables/useToast'
+import { errorMessage } from '../utils/errorMessage'
 
 const http = axios.create({
   baseURL: '/api/v1',
@@ -99,6 +101,24 @@ http.interceptors.response.use(
       }
     }
 
+    return Promise.reject(error)
+  },
+)
+
+// Runs after the interceptor above has finished its own work (retry / token refresh), i.e. only
+// for requests that really failed. Every failed save used to be silent — the dialog just stayed
+// open — so an admin could not tell "rejected" from "nothing happened".
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status
+    const url = error.config?.url || ''
+    const quiet =
+      axios.isCancel?.(error) ||
+      error.config?.silent === true ||
+      status === 401 || // handled by the session-expired flow
+      url.includes('/auth/') // the login screen shows its own message
+    if (!quiet) toast.error(errorMessage(error))
     return Promise.reject(error)
   },
 )

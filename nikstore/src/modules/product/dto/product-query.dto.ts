@@ -1,6 +1,5 @@
 import {
   IsEnum,
-  IsMongoId,
   IsNumber,
   IsOptional,
   IsString,
@@ -15,8 +14,10 @@ export class ProductQueryDto {
   @IsString()
   category?: string;
 
+  // A brand id OR its slug — the storefront's brand chips link as /products?brand=<slug>
   @IsOptional()
-  @IsMongoId()
+  @IsString()
+  @Matches(/^[\p{L}\p{N}_-]{1,100}$/u, { message: 'برند نامعتبر است' })
   brand?: string;
 
   @IsOptional()

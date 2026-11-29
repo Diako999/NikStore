@@ -46,7 +46,7 @@
         <AdminInput v-model="form.subtitle" label="زیرعنوان" />
         <div class="banners__row">
           <AdminInput v-model="form.cta" label="متن دکمه" />
-          <AdminInput v-model="form.ctaLink" label="لینک دکمه" />
+          <AdminInput v-model="form.ctaLink" label="لینک دکمه (مثلاً /products)" />
         </div>
         <div class="banners__image-field">
           <img v-if="form.imageUrl" :src="form.imageUrl" class="banners__preview" alt="">
@@ -92,6 +92,7 @@ import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import { bannerService } from '../../services/banner.service'
 import { uploadService } from '../../services/upload.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'title', label: 'عنوان' },
@@ -164,18 +165,31 @@ async function onImagePick(e) {
   try {
     const { data } = await uploadService.uploadImage(file, 'banners')
     form.value.imageUrl = data.original.url
+  } catch {
+    /* the global toast reports why the upload failed */
   } finally {
     uploading.value = false
   }
 }
 
 async function submit() {
+  const title = (form.value.title || '').trim()
+  if (!title) return toast.error('عنوان بنر را وارد کنید')
+  const link = (form.value.ctaLink || '').trim()
+  // A link must be a path on this site ("/products") or a full address — anything else would
+  // render as a broken link on the storefront. Empty is fine (the button goes to all products).
+  if (link && !/^(\/|https?:\/\/)/.test(link)) return toast.error('لینک دکمه باید با / (مثل /products) یا https:// شروع شود')
+
   saving.value = true
   try {
-    if (editing.value) await bannerService.update(editing.value._id, form.value)
-    else await bannerService.create(form.value)
+    const payload = { ...form.value, title, ctaLink: link }
+    if (editing.value) await bannerService.update(editing.value._id, payload)
+    else await bannerService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'بنر ذخیره شد' : 'بنر ایجاد شد؛ تا یک دقیقه دیگر در صفحه اصلی سایت دیده می‌شود')
     await fetchBanners()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open so nothing is lost.
   } finally {
     saving.value = false
   }

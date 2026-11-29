@@ -26,7 +26,10 @@ import { CreateVariantDto } from './dto/create-variant.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
 import { BulkDiscountDto } from './dto/bulk-discount.dto';
 import { AppLoggerService } from '../../common/logger/app-logger.service';
-import { DiscountsService } from '../../discounts/discounts.service';
+import {
+  DiscountsService,
+  isWithinDiscountWindow,
+} from '../../discounts/discounts.service';
 import { UploadService } from '../upload/upload.service';
 
 // Structural shape shared by CreateVariantDto and the Variant schema class —
@@ -188,8 +191,11 @@ export class ProductService {
         { _id: { $in: idList } },
       ];
     }
-    if (brand && Types.ObjectId.isValid(brand))
-      filter.brand = new Types.ObjectId(brand);
+    if (brand) {
+      const brandId = await this.resolveBrandId(brand);
+      // An unknown brand must give an empty list, not "all products"
+      filter.brand = brandId ?? new Types.ObjectId();
+    }
     if (minPrice !== undefined) filter.minPrice = { $gte: minPrice };
     if (maxPrice !== undefined)
       filter.maxPrice = {
@@ -310,14 +316,8 @@ export class ProductService {
     const activeDiscounts = await this.discountsService.getActiveDiscounts();
     const now = new Date();
 
-    const isTimeValid = (d: DiscountDocument) => {
-      if (d.minQuantity) return false;
-      if (d.startDate && d.endDate) {
-        if (now < new Date(d.startDate) || now > new Date(d.endDate))
-          return false;
-      }
-      return true;
-    };
+    const isTimeValid = (d: DiscountDocument) =>
+      !d.minQuantity && isWithinDiscountWindow(d, now);
 
     const publicDiscounts = activeDiscounts.filter(isTimeValid);
 
@@ -427,6 +427,19 @@ export class ProductService {
     }
   }
 
+  /** Accepts a Mongo id or a brand slug (the storefront links by slug). */
+  private async resolveBrandId(
+    idOrSlug: string,
+  ): Promise<Types.ObjectId | null> {
+    if (Types.ObjectId.isValid(idOrSlug) && /^[a-f0-9]{24}$/i.test(idOrSlug))
+      return new Types.ObjectId(idOrSlug);
+    const found = await this.brandModel
+      .findOne({ slug: idOrSlug })
+      .select('_id')
+      .lean<{ _id: Types.ObjectId }>();
+    return found?._id ?? null;
+  }
+
   async findBrandsForFilter(category?: string): Promise<BrandDocument[]> {
     const filter: Record<string, any> = { status: ProductStatus.ACTIVE };
 
@@ -450,6 +463,7 @@ export class ProductService {
       .findOne({ slug, status: ProductStatus.ACTIVE })
       .select('-__v')
       .populate('category', 'name slug')
+      .populate('brand', 'name slug logo')
       .lean<ProductDocument>();
     if (!product) throw new NotFoundException('محصول یافت نشد');
 
@@ -482,7 +496,9 @@ export class ProductService {
       | undefined;
     const categoryId =
       categoryRef?._id?.toString() ?? categoryRef?.toString() ?? '';
-    const brandId = product.brand?.toString() ?? '';
+    // `brand` is populated above (name/slug/logo for the storefront), so read its id from there
+    const brandRef = product.brand as unknown as PopulatedIdRef | undefined;
+    const brandId = brandRef?._id?.toString() ?? brandRef?.toString() ?? '';
     const pid = product._id.toString();
 
     const priceInfo = await this.discountsService.calculateDiscountedPrice({
@@ -492,8 +508,28 @@ export class ProductService {
       brandId,
     });
 
+    // Each variant gets its own discounted price — the product page prices the *selected*
+    // variant, and used to show the raw price, so a discount never appeared there (while the
+    // order, repriced server-side, did apply it).
+    const variants = await Promise.all(
+      (product.variants ?? []).map(async (v) => {
+        const info = await this.discountsService.calculateDiscountedPrice({
+          originalPrice: v.price,
+          productId: pid,
+          categoryId,
+          brandId,
+        });
+        return {
+          ...v,
+          finalPrice: info.finalPrice,
+          discountPercentage: info.discountPercentage,
+        };
+      }),
+    );
+
     return {
       ...product,
+      variants,
       colorMap,
       finalPrice: priceInfo.finalPrice,
       discountAmount: priceInfo.discountAmount,

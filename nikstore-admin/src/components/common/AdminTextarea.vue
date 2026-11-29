@@ -8,7 +8,11 @@
         :rows="rows"
         :placeholder="placeholder"
         :disabled="disabled"
+        :maxlength="maxlength || undefined"
       />
+    </span>
+    <span v-if="maxlength" class="admin-field__count" :class="{ 'admin-field__count--full': model.length >= maxlength }">
+      {{ model.length }} / {{ maxlength }}
     </span>
     <span v-if="error" class="admin-field__error">{{ error }}</span>
   </label>
@@ -21,12 +25,16 @@ defineProps({
   disabled: { type: Boolean, default: false },
   error: { type: String, default: '' },
   rows: { type: [Number, String], default: 4 },
+  // When set: the browser stops typing at the limit and a live counter is shown.
+  maxlength: { type: Number, default: 0 },
 })
 
 const model = defineModel({ type: String, default: '' })
 </script>
 
 <style scoped>
+.admin-field__count { font-size: 11.5px; color: var(--text-secondary); text-align: end; }
+.admin-field__count--full { color: #d65757; font-weight: 700; }
 .admin-field {
   display: flex;
   flex-direction: column;

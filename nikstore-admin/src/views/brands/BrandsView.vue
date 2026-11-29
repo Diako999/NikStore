@@ -29,8 +29,19 @@
     <AdminModal v-model="modalOpen" :title="editing ? 'ویرایش برند' : 'برند جدید'">
       <form class="brands__form" @submit.prevent="submit">
         <AdminInput v-model="form.name" label="نام" />
-        <AdminInput v-model="form.logo" label="آدرس لوگو" />
-        <AdminTextarea v-model="form.description" label="توضیحات" :rows="3" />
+        <div class="brands__logo-field">
+          <span class="brands__logo-label">لوگو (اختیاری)</span>
+          <div class="brands__logo-row">
+            <img v-if="form.logo" :src="form.logo" class="brands__logo-preview" alt="">
+            <div v-else class="brands__logo-empty" aria-hidden="true">بدون لوگو</div>
+            <div class="brands__logo-actions">
+              <input type="file" accept="image/*" :disabled="uploading" @change="onLogoPick">
+              <AdminButton v-if="form.logo" variant="ghost" size="sm" type="button" @click="form.logo = ''">حذف لوگو</AdminButton>
+              <span v-if="uploading" class="brands__hint">در حال آپلود...</span>
+            </div>
+          </div>
+        </div>
+        <AdminTextarea v-model="form.description" label="توضیحات (اختیاری، حداکثر ۳۰۰ کاراکتر)" :rows="3" :maxlength="300" />
         <label class="brands__checkbox">
           <input v-model="form.isActive" type="checkbox">
           فعال
@@ -64,6 +75,8 @@ import AdminInput from '../../components/common/AdminInput.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { brandService } from '../../services/brand.service'
+import { uploadService } from '../../services/upload.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'name', label: 'نام' },
@@ -77,6 +90,7 @@ const loading = ref(true)
 const modalOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
+const uploading = ref(false)
 const form = ref(emptyForm())
 
 const confirmOpen = ref(false)
@@ -116,13 +130,37 @@ function openEdit(row) {
   modalOpen.value = true
 }
 
+async function onLogoPick(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  uploading.value = true
+  try {
+    // Failures are reported by the global toast (size / type / permission).
+    const { data } = await uploadService.uploadImage(file, 'logos')
+    form.value.logo = data.original.url
+  } catch {
+    /* toast already shown */
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function submit() {
+  const name = (form.value.name || '').trim()
+  if (!name) return toast.error('نام برند را وارد کنید')
+  if ((form.value.description || '').length > 300) return toast.error('توضیحات نباید بیشتر از ۳۰۰ کاراکتر باشد')
+
   saving.value = true
   try {
-    if (editing.value) await brandService.update(editing.value._id, form.value)
-    else await brandService.create(form.value)
+    const payload = { ...form.value, name }
+    if (editing.value) await brandService.update(editing.value._id, payload)
+    else await brandService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'برند ذخیره شد' : 'برند ایجاد شد؛ تا یک دقیقه دیگر در سایت دیده می‌شود')
     await fetchBrands()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open so nothing is lost.
   } finally {
     saving.value = false
   }
@@ -158,5 +196,12 @@ onMounted(fetchBrands)
 .brands__row-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .brands__form { display: flex; flex-direction: column; gap: 14px; }
 .brands__checkbox { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-primary); }
+.brands__logo-field { display: flex; flex-direction: column; gap: 8px; }
+.brands__logo-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.brands__logo-row { display: flex; align-items: center; gap: 14px; }
+.brands__logo-preview { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; background: var(--glass); border: 1px solid var(--glass-border); }
+.brands__logo-empty { width: 64px; height: 64px; border-radius: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; color: var(--text-secondary); background: var(--glass); border: 1px dashed var(--glass-border); }
+.brands__logo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
+.brands__hint { font-size: 11.5px; color: var(--text-secondary); }
 .brands__form-actions { display: flex; gap: 10px; margin-top: 6px; }
 </style>

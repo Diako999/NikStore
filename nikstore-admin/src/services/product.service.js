@@ -1,6 +1,8 @@
 import http from './http.service'
 
 export const productService = {
+  // Several products by id (public endpoint, active products) — used to show names of saved targets
+  byIds: (ids) => http.get('/products', { params: { ids: ids.slice(0, 50).join(','), limit: 50 } }),
   adminList: (params) => http.get('/products/admin', { params }),
   getById: (id) => http.get(`/products/admin/${id}`),
   create: (payload) => http.post('/products', payload),

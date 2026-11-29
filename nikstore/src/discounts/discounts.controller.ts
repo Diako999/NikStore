@@ -93,7 +93,7 @@ export class DiscountsController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async softDelete(@Param('id') id: string): Promise<void> {
-    await this.service.softDelete(id);
+  async remove(@Param('id') id: string): Promise<void> {
+    await this.service.remove(id);
   }
 }

@@ -80,15 +80,22 @@
       </div>
     </section>
 
-    <!-- Promo banner -->
-    <section class="section">
-      <GlassBanner variant="promo" to="/products">
+    <!-- Admin-managed banners (hero first, then promo) -->
+    <section v-if="banners.length" class="section banners">
+      <GlassBanner
+        v-for="b in banners"
+        :key="b._id"
+        variant="promo"
+        :to="b.ctaLink || '/products'"
+        class="banner-item"
+        :style="bannerStyle(b)"
+      >
         <div class="promo-txt">
-          <div class="promo-kicker">کالکشن پاییزه</div>
-          <h3 class="promo-title">۲۰٪ تخفیف ویژه</h3>
-          <span class="promo-cta">مشاهده کالکشن</span>
+          <div v-if="b.eyebrow" class="promo-kicker">{{ b.eyebrow }}</div>
+          <h3 class="promo-title">{{ b.title }}</h3>
+          <p v-if="b.subtitle" class="promo-sub">{{ b.subtitle }}</p>
+          <span v-if="b.cta" class="promo-cta">{{ b.cta }}</span>
         </div>
-        <div class="promo-num">٪۲۰</div>
       </GlassBanner>
     </section>
 
@@ -204,6 +211,30 @@ const { data: brandsRes } = await useAsyncData(
   { transform: (r) => r?.data ?? r ?? [] },
 )
 const brands = computed(() => brandsRes.value ?? [])
+
+// ── Banners — managed in the admin panel (hero + promo) ──
+const { data: bannersRes } = await useAsyncData('home-banners', async () => {
+  const [hero, promo] = await Promise.all([
+    $fetch('/api/v1/banners').catch(() => []),
+    $fetch('/api/v1/banners/promo').catch(() => []),
+  ])
+  const list = (r) => (Array.isArray(r?.data) ? r.data : Array.isArray(r) ? r : [])
+  return [...list(hero), ...list(promo)]
+})
+const banners = computed(() => bannersRes.value ?? [])
+// Only allow safe CSS values from the admin-entered colours / image URL.
+const cssColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : null)
+function bannerStyle(b) {
+  const from = cssColor(b.bgFrom)
+  const to = cssColor(b.bgTo)
+  const style = {}
+  const layers = []
+  if (b.imageUrl && /^(\/|https?:\/\/)/.test(b.imageUrl) && !/["')\s]/.test(b.imageUrl))
+    layers.push(`linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.1)), url(${b.imageUrl}) center/cover`)
+  if (from && to) layers.push(`linear-gradient(135deg, ${from}, ${to})`)
+  if (layers.length) style.background = layers.join(', ')
+  return style
+}
 
 // ── Product rows — real data, sorted newest / bestseller ──
 const { data: newRes, pending: pendingNew } = await useAsyncData(
@@ -431,6 +462,9 @@ const trustItems = [
   background: #F5F7F3;
 }
 [data-theme='light'] .promo-cta { color: #fff; background: var(--brand-dark); }
+.banners { display: flex; flex-direction: column; gap: 12px; }
+.promo-sub { font-size: 12.5px; margin: -4px 0 10px; color: rgba(255, 255, 255, .8); }
+[data-theme='light'] .promo-sub { color: var(--text-secondary); }
 .promo-num { font-size: 34px; font-weight: 800; color: rgba(255, 255, 255, .18); position: relative; }
 [data-theme='light'] .promo-num { color: rgba(30, 40, 34, .10); }
 

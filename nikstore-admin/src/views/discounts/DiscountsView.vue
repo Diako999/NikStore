@@ -16,7 +16,7 @@
         <template #cell-value="{ row }">
           {{ row.discountType === 'percentage' ? `${formatNumber(row.value)}٪` : formatPrice(row.value) }}
         </template>
-        <template #cell-targetType="{ value }">{{ targetLabel(value) }}</template>
+        <template #cell-targetType="{ row }">{{ targetSummary(row, formatNumber) }}</template>
         <template #cell-isActive="{ row }">
           <AdminButton variant="ghost" size="sm" @click="toggle(row)">
             <AdminBadge :variant="row.isActive ? 'success' : 'neutral'">{{ row.isActive ? 'فعال' : 'غیرفعال' }}</AdminBadge>
@@ -34,20 +34,39 @@
     </AdminCard>
 
     <AdminModal v-model="modalOpen" :title="editing ? 'ویرایش تخفیف' : 'تخفیف جدید'" width="560px">
-      <form class="discounts__form" @submit.prevent="submit">
+      <form class="discounts__form" novalidate @submit.prevent="submit">
         <AdminInput v-model="form.title" label="عنوان" />
-        <AdminTextarea v-model="form.description" label="توضیحات" :rows="2" />
+        <AdminTextarea v-model="form.description" label="توضیحات (اختیاری)" :rows="2" :maxlength="500" />
         <div class="discounts__row">
           <AdminSelect v-model="form.discountType" label="نوع تخفیف" :options="typeOptions" />
-          <AdminInput v-model.number="form.value" type="number" :label="form.discountType === 'percentage' ? 'درصد تخفیف' : 'مبلغ تخفیف'" />
+          <AdminInput
+            v-model.number="form.value"
+            type="number"
+            :label="form.discountType === 'percentage' ? 'درصد تخفیف (۱ تا ۱۰۰)' : 'مبلغ تخفیف (تومان)'"
+          />
         </div>
-        <AdminInput v-model.number="form.maxDiscountAmount" type="number" label="سقف مبلغ تخفیف (اختیاری)" />
-        <AdminInput v-model="form.code" label="کد تخفیف (خالی = اعمال خودکار)" />
+        <AdminInput
+          v-if="form.discountType === 'percentage'"
+          v-model.number="form.maxDiscountAmount"
+          type="number"
+          label="سقف مبلغ تخفیف (اختیاری)"
+        />
+        <AdminInput v-model="form.code" label="کد تخفیف (خالی = تخفیف خودکار بدون نیاز به کد)" />
+
         <AdminSelect v-model="form.targetType" label="شمول" :options="targetOptions" />
+        <TargetPicker
+          v-if="form.targetType !== 'all'"
+          v-model:product-ids="form.productIds"
+          v-model:category-ids="form.categoryIds"
+          v-model:brand-ids="form.brandIds"
+          :target-type="form.targetType"
+        />
+
         <div class="discounts__row">
-          <AdminInput v-model="form.startDate" type="date" label="تاریخ شروع" />
-          <AdminInput v-model="form.endDate" type="date" label="تاریخ پایان" />
+          <AdminInput v-model="form.startDate" type="date" label="تاریخ شروع (اختیاری)" />
+          <AdminInput v-model="form.endDate" type="date" label="تاریخ پایان (اختیاری)" />
         </div>
+        <p class="discounts__hint">هر کدام از تاریخ‌ها را می‌توانید خالی بگذارید. تخفیف تا پایان روزِ «تاریخ پایان» اعمال می‌شود.</p>
         <AdminInput v-model.number="form.minOrderAmount" type="number" label="حداقل مبلغ سفارش (اختیاری)" />
         <label class="discounts__checkbox">
           <input v-model="form.isActive" type="checkbox">
@@ -85,6 +104,11 @@ import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { discountService } from '../../services/discount.service'
 import { formatNumber, formatPrice } from '../../utils/format'
+import { toast } from '../../composables/useToast'
+import {
+  buildDiscountPayload, emptyDiscountForm, formFromDiscount, targetSummary, validateDiscountForm,
+} from '../../utils/discountForm'
+import TargetPicker from './components/TargetPicker.vue'
 
 const columns = [
   { key: 'title', label: 'عنوان' },
@@ -116,23 +140,13 @@ const loading = ref(true)
 const modalOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
-const form = ref(emptyForm())
+const form = ref(emptyDiscountForm())
 
 const confirmOpen = ref(false)
 const deleting = ref(false)
 const toDelete = ref(null)
 
-function emptyForm() {
-  return {
-    title: '', description: '', discountType: 'percentage', value: 0,
-    maxDiscountAmount: undefined, code: '', targetType: 'all',
-    startDate: '', endDate: '', minOrderAmount: undefined, isActive: true,
-  }
-}
-
-function targetLabel(value) {
-  return targetOptions.find((o) => o.value === value)?.label || value
-}
+const emptyForm = emptyDiscountForm
 
 async function fetchDiscounts() {
   loading.value = true
@@ -156,34 +170,37 @@ function openCreate() {
 
 function openEdit(row) {
   editing.value = row
-  form.value = {
-    ...emptyForm(),
-    ...row,
-    startDate: row.startDate ? row.startDate.slice(0, 10) : '',
-    endDate: row.endDate ? row.endDate.slice(0, 10) : '',
-  }
+  form.value = formFromDiscount(row)
   modalOpen.value = true
 }
 
 async function submit() {
+  const problems = validateDiscountForm(form.value)
+  if (problems.length) return toast.error(problems.slice(0, 3).join('، '))
+
   saving.value = true
   try {
-    const payload = { ...form.value }
-    if (!payload.code) delete payload.code
-    if (!payload.startDate) delete payload.startDate
-    if (!payload.endDate) delete payload.endDate
+    const payload = buildDiscountPayload(form.value)
     if (editing.value) await discountService.update(editing.value._id, payload)
     else await discountService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'تخفیف ذخیره شد' : 'تخفیف ایجاد شد؛ تا یک دقیقه دیگر در سایت اعمال می‌شود')
     await fetchDiscounts()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open so nothing is lost.
   } finally {
     saving.value = false
   }
 }
 
 async function toggle(row) {
-  await discountService.toggle(row._id)
-  await fetchDiscounts()
+  try {
+    await discountService.toggle(row._id)
+    toast.success(row.isActive ? 'تخفیف غیرفعال شد' : 'تخفیف فعال شد')
+    await fetchDiscounts()
+  } catch {
+    /* global toast */
+  }
 }
 
 function confirmDelete(row) {
@@ -197,7 +214,10 @@ async function handleDelete() {
   try {
     await discountService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('تخفیف حذف شد')
     await fetchDiscounts()
+  } catch {
+    /* global toast */
   } finally {
     deleting.value = false
     toDelete.value = null
@@ -220,5 +240,6 @@ onMounted(fetchDiscounts)
 .discounts__row { display: flex; gap: 12px; }
 .discounts__row > * { flex: 1; }
 .discounts__checkbox { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-primary); }
+.discounts__hint { margin-top: -6px; font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
 .discounts__form-actions { display: flex; gap: 10px; margin-top: 6px; }
 </style>
