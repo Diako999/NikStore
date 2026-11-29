@@ -86,7 +86,7 @@
         v-for="b in banners"
         :key="b._id"
         variant="promo"
-        :to="b.ctaLink || '/products'"
+        :to="safeLink(b.ctaLink)"
         class="banner-item"
         :style="bannerStyle(b)"
       >
@@ -222,6 +222,8 @@ const { data: bannersRes } = await useAsyncData('home-banners', async () => {
   return [...list(hero), ...list(promo)]
 })
 const banners = computed(() => bannersRes.value ?? [])
+// Admin-entered links: a site path or https URL only; anything else (javascript:, data:, //host) falls back.
+const safeLink = (l) => (typeof l === 'string' && /^(\/(?!\/)\S*|https:\/\/\S+)$/.test(l) ? l : '/products')
 // Only allow safe CSS values from the admin-entered colours / image URL.
 const cssColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : null)
 function bannerStyle(b) {

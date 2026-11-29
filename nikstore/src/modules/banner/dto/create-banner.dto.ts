@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsIn,
   MaxLength,
+  Matches,
 } from 'class-validator';
 
 export class CreateBannerDto {
@@ -15,7 +16,15 @@ export class CreateBannerDto {
   @IsOptional() @IsString() @MaxLength(80) eyebrow?: string;
   @IsOptional() @IsString() @MaxLength(200) subtitle?: string;
   @IsOptional() @IsString() @MaxLength(40) cta?: string;
-  @IsOptional() @IsString() @MaxLength(200) ctaLink?: string;
+  // A path on this site ("/products", not protocol-relative "//host") or an https URL.
+  // Anything else (javascript:, data:, http:) would end up in a clickable link on the storefront.
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, {
+    message: 'لینک دکمه باید با / (مثل /products) یا https:// شروع شود',
+  })
+  ctaLink?: string;
 
   @IsOptional() @IsString() @MaxLength(7) bgFrom?: string;
   @IsOptional() @IsString() @MaxLength(7) bgTo?: string;

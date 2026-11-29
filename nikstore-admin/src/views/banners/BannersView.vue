@@ -178,7 +178,7 @@ async function submit() {
   const link = (form.value.ctaLink || '').trim()
   // A link must be a path on this site ("/products") or a full address — anything else would
   // render as a broken link on the storefront. Empty is fine (the button goes to all products).
-  if (link && !/^(\/|https?:\/\/)/.test(link)) return toast.error('لینک دکمه باید با / (مثل /products) یا https:// شروع شود')
+  if (link && !/^(\/(?!\/)\S*|https:\/\/\S+)$/.test(link)) return toast.error('لینک دکمه باید با / (مثل /products) یا https:// شروع شود')
 
   saving.value = true
   try {
