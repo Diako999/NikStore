@@ -180,7 +180,8 @@ function formatDate(value) {
 
 .order-card__bottom { display: flex; align-items: center; justify-content: space-between; }
 .order-card__count { font-size: 12px; color: var(--text-secondary); }
-.order-card__price { font-size: 13px; font-weight: 700; color: var(--brand-light); }
+.order-card__price { font-size: 13px; font-weight: 700; color: #F1C45E; /* dark: brand green sinks into the glass */ }
+[data-theme='light'] .order-card__price { color: var(--brand-light); }
 [data-theme='light'] .order-card__price { color: var(--brand-dark); }
 
 .status-badge {

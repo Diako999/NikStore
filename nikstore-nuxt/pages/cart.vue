@@ -226,7 +226,8 @@ function remove(item) {
   justify-content: space-between;
   margin-top: 8px;
 }
-.cart-item__price { font-size: 13px; font-weight: 700; color: var(--brand-light); }
+.cart-item__price { font-size: 13px; font-weight: 700; color: #F1C45E; /* dark: brand green sinks into the glass */ }
+[data-theme='light'] .cart-item__price { color: var(--brand-light); }
 [data-theme='light'] .cart-item__price { color: var(--brand-dark); }
 
 .qty-stepper {

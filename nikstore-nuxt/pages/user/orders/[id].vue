@@ -263,7 +263,8 @@ function formatDate(value) {
 .item__attrs { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
 .item__bottom { display: flex; align-items: center; justify-content: space-between; }
 .item__qty { font-size: 12px; color: var(--text-secondary); }
-.item__price { font-size: 12.5px; font-weight: 700; color: var(--brand-light); }
+.item__price { font-size: 12.5px; font-weight: 700; color: #F1C45E; /* dark: brand green sinks into the glass */ }
+[data-theme='light'] .item__price { color: var(--brand-light); }
 [data-theme='light'] .item__price { color: var(--brand-dark); }
 
 .addr { display: flex; flex-direction: column; gap: 6px; }
