@@ -61,6 +61,37 @@ export interface CouponValidateResult {
   discountId?: string;
 }
 
+/** Does this discount's target cover the given product / category / brand? */
+export function discountTargetsProduct(
+  d: Pick<DiscountDocument, 'targetType' | 'targetIds' | 'brandIds'> & {
+    productIds?: unknown[];
+  },
+  ids: { productId: string; categoryId: string; brandId?: string },
+): boolean {
+  const has = (list: unknown[] | undefined, id?: string) =>
+    !!id && (list ?? []).some((x) => String(x) === id);
+  switch (d.targetType) {
+    case 'all':
+      return true;
+    case 'products':
+      return has(d.targetIds, ids.productId);
+    case 'categories':
+      return has(d.targetIds, ids.categoryId);
+    case 'brands':
+      return has(d.brandIds, ids.brandId);
+    case 'brand_category':
+      return has(d.targetIds, ids.categoryId) || has(d.brandIds, ids.brandId);
+    case 'selection':
+      return (
+        has(d.productIds, ids.productId) ||
+        has(d.targetIds, ids.categoryId) ||
+        has(d.brandIds, ids.brandId)
+      );
+    default:
+      return false;
+  }
+}
+
 @Injectable()
 export class DiscountsService {
   constructor(
@@ -89,8 +120,32 @@ export class DiscountsService {
       throw new BadRequestException('درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد');
   }
 
+  /** A discount that targets something must name at least one product/category/brand. */
+  private assertTargets(dto: {
+    targetType?: string;
+    targetIds?: string[];
+    productIds?: string[];
+    brandIds?: string[];
+  }): void {
+    const nT = dto.targetIds?.length ?? 0;
+    const nP = dto.productIds?.length ?? 0;
+    const nB = dto.brandIds?.length ?? 0;
+    const need: Record<string, boolean> = {
+      products: nT > 0,
+      categories: nT > 0,
+      brands: nB > 0,
+      brand_category: nT + nB > 0,
+      selection: nT + nP + nB > 0,
+    };
+    if (dto.targetType && dto.targetType in need && !need[dto.targetType])
+      throw new BadRequestException(
+        'حداقل یک محصول، دسته‌بندی یا برند را انتخاب کنید',
+      );
+  }
+
   async create(dto: CreateDiscountDto): Promise<DiscountDocument> {
     this.assertValueRules(dto.discountType, dto.value);
+    this.assertTargets(dto);
     // Validate date range
     if (dto.startDate && dto.endDate) {
       if (new Date(dto.startDate) >= new Date(dto.endDate))
@@ -116,6 +171,7 @@ export class DiscountsService {
       code: dto.code ? dto.code.toUpperCase().trim() : null,
       kind: null, // deprecated — null for all new records
       targetIds: (dto.targetIds ?? []).map((id) => new Types.ObjectId(id)),
+      productIds: (dto.productIds ?? []).map((id) => new Types.ObjectId(id)),
       maxDiscountAmount: dto.maxDiscountAmount ?? null,
       minOrderAmount: dto.minOrderAmount ?? null,
       minQuantity: dto.minQuantity ?? null,
@@ -235,6 +291,8 @@ export class DiscountsService {
       updateData.code = dto.code ? dto.code.toUpperCase().trim() : null;
     if (dto.targetIds)
       updateData.targetIds = dto.targetIds.map((i) => new Types.ObjectId(i));
+    if (dto.productIds)
+      updateData.productIds = dto.productIds.map((i) => new Types.ObjectId(i));
     if (dto.startDate !== undefined)
       updateData.startDate = dto.startDate ? new Date(dto.startDate) : null;
     if (dto.endDate !== undefined)
@@ -543,19 +601,11 @@ export class DiscountsService {
 
     const applicable = activeDiscounts.filter((d) => {
       // Target check
-      const targetMatch =
-        d.targetType === 'all' ||
-        (d.targetType === 'products' &&
-          d.targetIds.some((id) => id.toString() === productId)) ||
-        (d.targetType === 'categories' &&
-          d.targetIds.some((id) => id.toString() === categoryId)) ||
-        (d.targetType === 'brands' &&
-          brandId &&
-          (d.brandIds ?? []).some((id) => id.toString() === brandId)) ||
-        (d.targetType === 'brand_category' &&
-          (d.targetIds.some((id) => id.toString() === categoryId) ||
-            (brandId &&
-              (d.brandIds ?? []).some((id) => id.toString() === brandId))));
+      const targetMatch = discountTargetsProduct(d, {
+        productId,
+        categoryId,
+        brandId,
+      });
       if (!targetMatch) return false;
 
       // Time window (either end may be open)

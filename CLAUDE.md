@@ -67,7 +67,7 @@ Standard NestJS feature-module layout. Each module under `src/modules/<name>/` f
 - **Realtime**: `common/gateway/` (Socket.IO via `@nestjs/platform-socket.io`) — used for admin notifications; storefront/admin connect through their own `socket.service.js`, proxied through each app's own server so the browser sees same-origin WebSocket traffic (see Frontend architecture below).
 - **Caching**: `RedisModule` (`src/redis/`) + `cache-manager-ioredis-yet`, `REDIS_TTL` env-controlled.
 - **Uploads**: served statically from `UPLOAD_DEST` at `/uploads` (see `main.ts`); `sharp` used for image processing.
-- **Discounts**: `src/discounts/` lives at the top level (not under `modules/`) but follows the same dto/schemas/validators shape — a bulk/time-based discount engine used by the product/order flow.
+- **Discounts**: `src/discounts/` lives at the top level (not under `modules/`) but follows the same dto/schemas/validators shape — a bulk/time-based discount engine used by the product/order flow. A discount targets `all`, `products`, `categories`, `brands`, `brand_category`, or `selection` (products via `productIds` + categories via `targetIds` + brands via `brandIds` in ONE discount); the admin form picks the type from what was ticked, and matching lives in `discountTargetsProduct()` plus the lookup maps in `product.service.ts`.
 - **Response shape**: `ResponseInterceptor` wraps all successful responses as `{ success, data, ... }` — both frontends' `http.service.js` unwrap `response.data.data` automatically, so backend responses should return raw DTOs/entities, not pre-wrapped envelopes.
 - **Rate limiting**: global `ThrottlerGuard` (100 req/60s) applied via `APP_GUARD` in `app.module.ts`.
 

@@ -23,10 +23,28 @@ export const endOfDayISO = (dateStr) => new Date(`${dateStr}T23:59:59.999`).toIS
 export function emptyDiscountForm() {
   return {
     title: '', description: '', discountType: 'percentage', value: null,
-    maxDiscountAmount: null, code: '', targetType: 'all',
-    productIds: [], categoryIds: [], brandIds: [],
+    maxDiscountAmount: null, code: '',
+    // "Applies to": everything, or any mix of products / categories / brands.
+    appliesToAll: true, productIds: [], categoryIds: [], brandIds: [],
     startDate: '', endDate: '', minOrderAmount: null, isActive: true,
   }
+}
+
+const idOf = (x) => (typeof x === 'string' ? x : x?._id)
+
+/**
+ * The API's targetType for the current picks. Single-kind picks keep the original types
+ * (so old code and old records stay valid); a mix of kinds uses "selection".
+ */
+export function targetTypeOf(f) {
+  if (f.appliesToAll) return 'all'
+  const kinds = [(f.productIds || []).length, (f.categoryIds || []).length, (f.brandIds || []).length]
+    .filter(Boolean).length
+  if (kinds > 1) return 'selection'
+  if ((f.productIds || []).length) return 'products'
+  if ((f.categoryIds || []).length) return 'categories'
+  if ((f.brandIds || []).length) return 'brands'
+  return 'selection' // nothing picked yet — validateDiscountForm reports it
 }
 
 /** Returns a list of problems in Persian; empty means the form can be submitted. */
@@ -41,32 +59,30 @@ export function validateDiscountForm(f) {
   const code = (f.code || '').trim()
   if (code && !/^[A-Za-z0-9-]{3,20}$/.test(code)) errors.push('کد تخفیف باید ۳ تا ۲۰ حرف انگلیسی، عدد یا خط تیره باشد')
 
-  const needs = {
-    products: [f.productIds, 'حداقل یک محصول را انتخاب کنید'],
-    categories: [f.categoryIds, 'حداقل یک دسته‌بندی را انتخاب کنید'],
-    brands: [f.brandIds, 'حداقل یک برند را انتخاب کنید'],
-  }[f.targetType]
-  if (needs && !(needs[0] || []).length) errors.push(needs[1])
-  if (f.targetType === 'brand_category' && !(f.categoryIds || []).length && !(f.brandIds || []).length)
-    errors.push('حداقل یک برند یا یک دسته‌بندی را انتخاب کنید')
+  if (!f.appliesToAll && !(f.productIds || []).length && !(f.categoryIds || []).length && !(f.brandIds || []).length)
+    errors.push('حداقل یک محصول یا دسته‌بندی را انتخاب کنید (یا «همه محصولات» را روشن کنید)')
 
   if (f.startDate && f.endDate && f.endDate < f.startDate) errors.push('تاریخ پایان باید بعد از تاریخ شروع باشد')
   return errors
 }
 
-const idOf = (x) => (typeof x === 'string' ? x : x?._id)
-
 /** Builds the body for POST/PATCH /discounts from the form state. */
 export function buildDiscountPayload(f) {
+  const targetType = targetTypeOf(f)
+  const products = (f.productIds || []).map(idOf)
+  const categories = [...(f.categoryIds || [])]
+  const brands = [...(f.brandIds || [])]
+
   const payload = {
     title: f.title.trim(),
     description: (f.description || '').trim() || undefined,
     discountType: f.discountType,
     value: Number(f.value),
-    targetType: f.targetType,
+    targetType,
     isActive: !!f.isActive,
     targetIds: [],
     brandIds: [],
+    productIds: [],
   }
   if (f.maxDiscountAmount) payload.maxDiscountAmount = Number(f.maxDiscountAmount)
   if (f.minOrderAmount) payload.minOrderAmount = Number(f.minOrderAmount)
@@ -75,17 +91,23 @@ export function buildDiscountPayload(f) {
   if (f.startDate) payload.startDate = startOfDayISO(f.startDate)
   if (f.endDate) payload.endDate = endOfDayISO(f.endDate)
 
-  // targetIds hold product ids OR category ids depending on the type; brandIds are separate.
-  if (f.targetType === 'products') payload.targetIds = f.productIds.map(idOf)
-  if (f.targetType === 'categories' || f.targetType === 'brand_category') payload.targetIds = [...f.categoryIds]
-  if (f.targetType === 'brands' || f.targetType === 'brand_category') payload.brandIds = [...f.brandIds]
+  // targetIds hold product ids ("products") or category ids (everything else).
+  if (targetType === 'products') payload.targetIds = products
+  if (targetType === 'categories') payload.targetIds = categories
+  if (targetType === 'brands') payload.brandIds = brands
+  if (targetType === 'selection') {
+    payload.productIds = products
+    payload.targetIds = categories
+    payload.brandIds = brands
+  }
   return payload
 }
 
 /** Form state from a discount row returned by the API (for editing). */
 export function formFromDiscount(row) {
   const ids = (row.targetIds || []).map(String)
-  return {
+  const brands = (row.brandIds || []).map(String)
+  const base = {
     ...emptyDiscountForm(),
     title: row.title || '',
     description: row.description || '',
@@ -93,14 +115,19 @@ export function formFromDiscount(row) {
     value: row.value,
     maxDiscountAmount: row.maxDiscountAmount ?? null,
     code: row.code || '',
-    targetType: row.targetType,
-    productIds: row.targetType === 'products' ? ids : [],
-    categoryIds: row.targetType === 'categories' || row.targetType === 'brand_category' ? ids : [],
-    brandIds: (row.brandIds || []).map(String),
     startDate: toLocalDateInput(row.startDate),
     endDate: toLocalDateInput(row.endDate),
     minOrderAmount: row.minOrderAmount ?? null,
     isActive: row.isActive !== false,
+    appliesToAll: row.targetType === 'all',
+  }
+  switch (row.targetType) {
+    case 'products': return { ...base, productIds: ids }
+    case 'categories': return { ...base, categoryIds: ids }
+    case 'brands': return { ...base, brandIds: brands }
+    case 'brand_category': return { ...base, categoryIds: ids, brandIds: brands }
+    case 'selection': return { ...base, productIds: (row.productIds || []).map(String), categoryIds: ids, brandIds: brands }
+    default: return base
   }
 }
 
@@ -114,6 +141,20 @@ export function targetSummary(row, fa = (n) => n) {
     case 'categories': return `${fa(nT)} دسته‌بندی`
     case 'brands': return `${fa(nB)} برند`
     case 'brand_category': return `${fa(nB)} برند + ${fa(nT)} دسته`
+    case 'selection': {
+      const nP = (row.productIds || []).length
+      return [nP && `${fa(nP)} محصول`, nT && `${fa(nT)} دسته`, nB && `${fa(nB)} برند`].filter(Boolean).join(' + ')
+    }
     default: return row.targetType
   }
+}
+
+/** Worked example for the form: what a product of `base` toman costs after this discount. */
+export function discountPreview(f, base = 1000000) {
+  const value = Number(f.value)
+  if (!(value > 0)) return null
+  let off = f.discountType === 'percentage' ? (base * Math.min(value, 100)) / 100 : value
+  const cap = Number(f.maxDiscountAmount)
+  if (f.discountType === 'percentage' && cap > 0) off = Math.min(off, cap)
+  return { original: base, final: Math.max(0, Math.round(base - off)) }
 }

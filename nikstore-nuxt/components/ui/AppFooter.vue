@@ -79,6 +79,7 @@ const socialLinks = computed(() => {
 <style scoped>
 .footer {
   padding: 36px 18px calc(106px + 16px);
+  margin-top: 32px; /* breathing room between the last card/section and the footer */
   margin-bottom: -106px;
   display: flex;
   flex-direction: column;

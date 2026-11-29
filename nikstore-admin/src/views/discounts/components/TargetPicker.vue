@@ -1,49 +1,68 @@
 <template>
   <div class="tp">
-    <!-- Specific products -->
-    <div v-if="targetType === 'products'" class="tp__block">
-      <label class="tp__label" for="tp-search">محصولاتی که تخفیف روی آن‌ها اعمال می‌شود</label>
-      <input
-        id="tp-search"
-        v-model="query"
-        class="tp__search"
-        type="search"
-        placeholder="نام محصول را جستجو کنید…"
-        autocomplete="off"
-        @input="onSearchInput"
-      >
-      <ul v-if="results.length" class="tp__results">
-        <li v-for="p in results" :key="p._id">
-          <button type="button" class="tp__result" :disabled="productIds.includes(p._id)" @click="addProduct(p)">
-            {{ p.name }}
-            <span v-if="productIds.includes(p._id)" class="tp__added">افزوده شد</span>
-          </button>
-        </li>
-      </ul>
-      <p v-else-if="query && !searching" class="tp__hint">محصولی با این نام پیدا نشد</p>
-      <div v-if="productIds.length" class="tp__chips">
-        <span v-for="id in productIds" :key="id" class="tp__chip">
-          {{ names[id] || 'محصول' }}
-          <button type="button" class="tp__chip-x" aria-label="حذف" @click="removeProduct(id)">×</button>
-        </span>
+    <template v-if="section === 'targets'">
+      <!-- Categories -->
+      <div class="tp__block">
+        <div class="tp__row">
+          <span class="tp__label">دسته‌بندی‌ها <span v-if="categoryIds.length" class="tp__count">({{ categoryIds.length }} انتخاب)</span></span>
+          <span class="tp__links">
+            <button type="button" class="tp__link" @click="selectVisibleCategories">انتخاب همه</button>
+            <button v-if="categoryIds.length" type="button" class="tp__link" @click="categoryIds = []">پاک کردن</button>
+          </span>
+        </div>
+        <p v-if="!categories.length" class="tp__hint">دسته‌بندی‌ای ثبت نشده است</p>
+        <template v-else>
+          <input
+            v-if="categories.length > 8"
+            v-model="catQuery"
+            class="tp__search"
+            type="search"
+            placeholder="جستجوی دسته‌بندی…"
+            autocomplete="off"
+          >
+          <div class="tp__list" role="group" aria-label="دسته‌بندی‌ها">
+            <label v-for="c in visibleCategories" :key="c._id" class="tp__check">
+              <input v-model="categoryIds" type="checkbox" :value="c._id">
+              <span :style="{ paddingInlineStart: catQuery ? 0 : `${c.depth * 14}px` }">{{ c.name }}</span>
+            </label>
+            <p v-if="!visibleCategories.length" class="tp__hint">موردی پیدا نشد</p>
+          </div>
+        </template>
       </div>
-      <p v-else class="tp__hint">هنوز محصولی انتخاب نشده است</p>
-    </div>
 
-    <!-- Categories -->
-    <div v-if="targetType === 'categories' || targetType === 'brand_category'" class="tp__block">
-      <span class="tp__label">دسته‌بندی‌ها</span>
-      <p v-if="!categories.length" class="tp__hint">دسته‌بندی‌ای ثبت نشده است</p>
-      <div v-else class="tp__list" role="group" aria-label="دسته‌بندی‌ها">
-        <label v-for="c in categories" :key="c._id" class="tp__check">
-          <input v-model="categoryIds" type="checkbox" :value="c._id">
-          <span :style="{ paddingInlineStart: `${c.depth * 14}px` }">{{ c.name }}</span>
-        </label>
+      <!-- Specific products -->
+      <div class="tp__block">
+        <label class="tp__label" for="tp-search">محصولات خاص <span v-if="productIds.length" class="tp__count">({{ productIds.length }} انتخاب)</span></label>
+        <input
+          id="tp-search"
+          v-model="query"
+          class="tp__search"
+          type="search"
+          placeholder="نام محصول را جستجو کنید…"
+          autocomplete="off"
+          @input="onSearchInput"
+        >
+        <ul v-if="results.length" class="tp__results">
+          <li v-for="p in results" :key="p._id">
+            <button type="button" class="tp__result" :disabled="productIds.includes(p._id)" @click="addProduct(p)">
+              {{ p.name }}
+              <span v-if="productIds.includes(p._id)" class="tp__added">افزوده شد</span>
+            </button>
+          </li>
+        </ul>
+        <p v-else-if="query && !searching" class="tp__hint">محصولی با این نام پیدا نشد</p>
+        <div v-if="productIds.length" class="tp__chips">
+          <span v-for="id in productIds" :key="id" class="tp__chip">
+            {{ names[id] || 'محصول' }}
+            <button type="button" class="tp__chip-x" aria-label="حذف" @click="removeProduct(id)">×</button>
+          </span>
+        </div>
+        <p v-else class="tp__hint">اختیاری — برای اعمال روی چند محصول مشخص، نامشان را جستجو و انتخاب کنید</p>
       </div>
-    </div>
+    </template>
 
-    <!-- Brands -->
-    <div v-if="targetType === 'brands' || targetType === 'brand_category'" class="tp__block">
+    <!-- Brands (advanced) -->
+    <div v-else class="tp__block">
       <span class="tp__label">برندها</span>
       <p v-if="!brands.length" class="tp__hint">هنوز برندی ثبت نشده است — ابتدا از بخش «برندها» یک برند اضافه کنید</p>
       <div v-else class="tp__list" role="group" aria-label="برندها">
@@ -57,12 +76,13 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { brandService } from '../../../services/brand.service'
 import { categoryService } from '../../../services/category.service'
 import { productService } from '../../../services/product.service'
 
-defineProps({ targetType: { type: String, required: true } })
+// section 'targets' = categories + products; 'brands' = the brand list (kept under advanced settings).
+const props = defineProps({ section: { type: String, default: 'targets' } })
 
 // Selected ids — the parent form owns them.
 const productIds = defineModel('productIds', { type: Array, default: () => [] })
@@ -72,6 +92,7 @@ const brandIds = defineModel('brandIds', { type: Array, default: () => [] })
 const categories = ref([])
 const brands = ref([])
 const names = reactive({}) // product id -> name, for the chips
+const catQuery = ref('')
 const query = ref('')
 const results = ref([])
 const searching = ref(false)
@@ -80,11 +101,24 @@ let timer = null
 const flatten = (nodes, depth = 0) =>
   (nodes || []).flatMap((n) => [{ _id: n._id, name: n.name, depth }, ...flatten(n.children, depth + 1)])
 
+const visibleCategories = computed(() => {
+  const q = catQuery.value.trim()
+  return q ? categories.value.filter((c) => c.name.includes(q)) : categories.value
+})
+
+function selectVisibleCategories() {
+  categoryIds.value = [...new Set([...categoryIds.value, ...visibleCategories.value.map((c) => c._id)])]
+}
+
 async function loadOptions() {
   try {
-    const [{ data: tree }, { data: b }] = await Promise.all([categoryService.tree(), brandService.list()])
-    categories.value = flatten(tree)
-    brands.value = (b || []).filter((x) => x.isActive !== false)
+    if (props.section === 'brands') {
+      const { data: b } = await brandService.list()
+      brands.value = (b || []).filter((x) => x.isActive !== false)
+    } else {
+      const { data: tree } = await categoryService.tree()
+      categories.value = flatten(tree)
+    }
   } catch {
     /* the global toast reports the failure */
   }
@@ -136,6 +170,11 @@ onBeforeUnmount(() => clearTimeout(timer))
 .tp__block { display: flex; flex-direction: column; gap: 8px; }
 .tp__label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .tp__hint { font-size: 12px; color: var(--text-secondary); }
+.tp__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tp__count { font-weight: 400; color: var(--brand); }
+.tp__links { display: flex; gap: 12px; }
+.tp__link { background: none; border: 0; padding: 0; font-size: 12px; font-family: inherit; color: var(--brand); cursor: pointer; }
+.tp__link:hover { text-decoration: underline; }
 .tp__search {
   padding: 10px 12px; border-radius: 12px; font-size: 13px; font-family: inherit;
   color: var(--text-primary); background: var(--glass); border: 1px solid var(--glass-border);

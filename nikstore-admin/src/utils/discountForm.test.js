@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildDiscountPayload, emptyDiscountForm, endOfDayISO, formFromDiscount,
-  startOfDayISO, targetSummary, toLocalDateInput, validateDiscountForm,
+  buildDiscountPayload, discountPreview, emptyDiscountForm, endOfDayISO, formFromDiscount,
+  startOfDayISO, targetSummary, targetTypeOf, toLocalDateInput, validateDiscountForm,
 } from './discountForm'
 
 const form = (over = {}) => ({ ...emptyDiscountForm(), title: 'جشنواره', value: 20, ...over })
@@ -19,12 +19,11 @@ describe('validateDiscountForm', () => {
     expect(validateDiscountForm(form({ value: 150 }))[0]).toMatch(/۱۰۰/)
     expect(validateDiscountForm(form({ discountType: 'fixed', value: 150000 }))).toEqual([])
   })
-  it('a specific scope must have something selected — otherwise the discount applies to nothing', () => {
-    expect(validateDiscountForm(form({ targetType: 'products' }))[0]).toMatch(/محصول/)
-    expect(validateDiscountForm(form({ targetType: 'categories' }))[0]).toMatch(/دسته/)
-    expect(validateDiscountForm(form({ targetType: 'brands' }))[0]).toMatch(/برند/)
-    expect(validateDiscountForm(form({ targetType: 'brand_category' }))[0]).toMatch(/برند/)
-    expect(validateDiscountForm(form({ targetType: 'brand_category', brandIds: ['b1'] }))).toEqual([])
+  it('"apply to" must have something selected unless "all products" is on — otherwise it applies to nothing', () => {
+    expect(validateDiscountForm(form({ appliesToAll: false }))[0]).toMatch(/محصول/)
+    expect(validateDiscountForm(form({ appliesToAll: false, productIds: ['p1'] }))).toEqual([])
+    expect(validateDiscountForm(form({ appliesToAll: false, categoryIds: ['c1'] }))).toEqual([])
+    expect(validateDiscountForm(form({ appliesToAll: false, brandIds: ['b1'] }))).toEqual([])
   })
   it('checks the coupon code format and the date order', () => {
     expect(validateDiscountForm(form({ code: 'ab' }))[0]).toMatch(/کد/)
@@ -42,13 +41,21 @@ describe('buildDiscountPayload', () => {
     expect(p).not.toHaveProperty('startDate')
     expect(p).not.toHaveProperty('maxDiscountAmount')
   })
-  it('maps each scope to the right id arrays', () => {
-    expect(buildDiscountPayload(form({ targetType: 'products', productIds: [{ _id: 'p1' }, 'p2'] })).targetIds).toEqual(['p1', 'p2'])
-    expect(buildDiscountPayload(form({ targetType: 'categories', categoryIds: ['c1'] })).targetIds).toEqual(['c1'])
-    const b = buildDiscountPayload(form({ targetType: 'brands', brandIds: ['b1'], categoryIds: ['ignored'] }))
-    expect(b.brandIds).toEqual(['b1']); expect(b.targetIds).toEqual([])
-    const bc = buildDiscountPayload(form({ targetType: 'brand_category', brandIds: ['b1'], categoryIds: ['c1'] }))
-    expect(bc.brandIds).toEqual(['b1']); expect(bc.targetIds).toEqual(['c1'])
+  it('maps each kind of pick to the right id arrays (single kinds keep the original target types)', () => {
+    const pr = buildDiscountPayload(form({ appliesToAll: false, productIds: [{ _id: 'p1' }, 'p2'] }))
+    expect(pr).toMatchObject({ targetType: 'products', targetIds: ['p1', 'p2'], productIds: [] })
+    const ca = buildDiscountPayload(form({ appliesToAll: false, categoryIds: ['c1'] }))
+    expect(ca).toMatchObject({ targetType: 'categories', targetIds: ['c1'] })
+    const br = buildDiscountPayload(form({ appliesToAll: false, brandIds: ['b1'] }))
+    expect(br).toMatchObject({ targetType: 'brands', brandIds: ['b1'], targetIds: [] })
+  })
+  it('a mix of products and categories becomes ONE "selection" discount', () => {
+    const p = buildDiscountPayload(form({ appliesToAll: false, productIds: ['p1'], categoryIds: ['c1', 'c2'], brandIds: ['b1'] }))
+    expect(p).toMatchObject({ targetType: 'selection', productIds: ['p1'], targetIds: ['c1', 'c2'], brandIds: ['b1'] })
+  })
+  it('"all products" ignores anything that was picked before the switch was turned on', () => {
+    const p = buildDiscountPayload(form({ appliesToAll: true, productIds: ['p1'], categoryIds: ['c1'] }))
+    expect(p).toMatchObject({ targetType: 'all', targetIds: [], productIds: [], brandIds: [] })
   })
   it('uppercases the code and converts dates to start/end of day', () => {
     const p = buildDiscountPayload(form({ code: 'sale-20', startDate: '2026-12-01', endDate: '2026-12-05' }))
@@ -71,13 +78,39 @@ describe('dates', () => {
 })
 
 describe('formFromDiscount / targetSummary', () => {
-  it('rebuilds the picker state from a saved discount', () => {
-    const f = formFromDiscount({ title: 't', discountType: 'percentage', value: 10, targetType: 'brand_category', targetIds: ['c1'], brandIds: ['b1'], isActive: false })
-    expect(f).toMatchObject({ categoryIds: ['c1'], brandIds: ['b1'], productIds: [], isActive: false })
+  it('rebuilds the picker state from a saved discount of every type', () => {
+    const base = { title: 't', discountType: 'percentage', value: 10 }
+    expect(formFromDiscount({ ...base, targetType: 'all' }).appliesToAll).toBe(true)
+    expect(formFromDiscount({ ...base, targetType: 'products', targetIds: ['p1'] })).toMatchObject({ appliesToAll: false, productIds: ['p1'], categoryIds: [] })
+    expect(formFromDiscount({ ...base, targetType: 'categories', targetIds: ['c1'] })).toMatchObject({ categoryIds: ['c1'], productIds: [] })
+    expect(formFromDiscount({ ...base, targetType: 'brand_category', targetIds: ['c1'], brandIds: ['b1'], isActive: false }))
+      .toMatchObject({ categoryIds: ['c1'], brandIds: ['b1'], productIds: [], isActive: false })
+    expect(formFromDiscount({ ...base, targetType: 'selection', productIds: ['p1'], targetIds: ['c1'] }))
+      .toMatchObject({ productIds: ['p1'], categoryIds: ['c1'], brandIds: [] })
+  })
+  it('editing a discount and saving it unchanged keeps its target type', () => {
+    const row = { title: 't', discountType: 'percentage', value: 10, targetType: 'selection', productIds: ['p1'], targetIds: ['c1'], brandIds: [] }
+    expect(targetTypeOf(formFromDiscount(row))).toBe('selection')
+    expect(targetTypeOf(formFromDiscount({ ...row, targetType: 'products', targetIds: ['p1'] }))).toBe('products')
   })
   it('summarises the scope for the list', () => {
     expect(targetSummary({ targetType: 'all' })).toBe('همه محصولات')
     expect(targetSummary({ targetType: 'products', targetIds: ['a', 'b'] })).toBe('2 محصول')
     expect(targetSummary({ targetType: 'brand_category', targetIds: ['a'], brandIds: ['b', 'c'] })).toBe('2 برند + 1 دسته')
+    expect(targetSummary({ targetType: 'selection', productIds: ['p'], targetIds: ['a', 'b'], brandIds: [] })).toBe('1 محصول + 2 دسته')
+  })
+})
+
+describe('discountPreview', () => {
+  it('percentage, with and without a cap', () => {
+    expect(discountPreview({ discountType: 'percentage', value: 10 })).toEqual({ original: 1000000, final: 900000 })
+    expect(discountPreview({ discountType: 'percentage', value: 50, maxDiscountAmount: 100000 })).toEqual({ original: 1000000, final: 900000 })
+  })
+  it('fixed amount never goes below zero', () => {
+    expect(discountPreview({ discountType: 'fixed', value: 250000 })).toEqual({ original: 1000000, final: 750000 })
+    expect(discountPreview({ discountType: 'fixed', value: 5000000 }).final).toBe(0)
+  })
+  it('is null until a value is entered', () => {
+    expect(discountPreview({ discountType: 'percentage', value: null })).toBeNull()
   })
 })

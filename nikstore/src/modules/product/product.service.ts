@@ -247,10 +247,12 @@ export class ProductService {
       const allProductIds = activeDiscounts.flatMap((d) =>
         d.targetType === 'products'
           ? d.targetIds.map((id) => id.toString())
-          : [],
+          : d.targetType === 'selection'
+            ? (d.productIds ?? []).map((id) => id.toString())
+            : [],
       );
       const allCategoryIds = activeDiscounts.flatMap((d) =>
-        d.targetType === 'categories'
+        d.targetType === 'categories' || d.targetType === 'selection'
           ? d.targetIds.map((id) => id.toString())
           : [],
       );
@@ -357,7 +359,17 @@ export class ProductService {
             if (!byBrand.has(k)) byBrand.set(k, []);
             byBrand.get(k)!.push(d);
           });
-        } else if (d.targetType === 'brand_category') {
+        } else if (
+          d.targetType === 'brand_category' ||
+          d.targetType === 'selection'
+        ) {
+          (d.targetType === 'selection' ? (d.productIds ?? []) : []).forEach(
+            (id) => {
+              const k = id.toString();
+              if (!byProduct.has(k)) byProduct.set(k, []);
+              byProduct.get(k)!.push(d);
+            },
+          );
           d.targetIds.forEach((id) => {
             const k = id.toString();
             if (!byCategory.has(k)) byCategory.set(k, []);
