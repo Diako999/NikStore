@@ -94,3 +94,58 @@ describe('cart store', () => {
     expect(cart.items).toEqual([])
   })
 })
+
+describe('cart store — live price refresh', () => {
+  const product = (variants) => ({ data: { variants } })
+
+  it('replaces a stale price with the live discounted price and reports the change', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ price: 390000 }))
+    const changes = await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 500000, finalPrice: 450000 }]))
+    expect(cart.items[0].price).toBe(450000)
+    expect(changes).toEqual([{ name: 'شلوارک', from: 390000, to: 450000 }])
+    expect(cart.priceChanges).toHaveLength(1)
+    expect(cart.totalPrice).toBe(450000)
+  })
+
+  it('uses the plain price when the variant has no discount', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ price: 400000 }))
+    await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 500000 }]))
+    expect(cart.items[0].price).toBe(500000)
+  })
+
+  it('reports nothing when prices already match', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ price: 390000 }))
+    const changes = await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 390000, finalPrice: 390000 }]))
+    expect(changes).toEqual([])
+    expect(cart.priceChanges).toEqual([])
+  })
+
+  it('keeps the cart untouched when the product cannot be loaded', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ price: 390000 }))
+    const changes = await cart.refreshPrices(async () => { throw new Error('offline') })
+    expect(changes).toEqual([])
+    expect(cart.items[0].price).toBe(390000)
+  })
+
+  it('ignores a variant that no longer exists and fetches each product once', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ variantId: 'v-a' }))
+    cart.addItem(shorts({ variantId: 'v-b', price: 100 }))
+    const fetcher = vi.fn(async () => product([{ _id: 'v-a', price: 390000 }]))
+    await cart.refreshPrices(fetcher)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(cart.items.find((i) => i.variantId === 'v-b').price).toBe(100)
+  })
+
+  it('dismissPriceChanges clears the notice', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ price: 1 }))
+    await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 2 }]))
+    cart.dismissPriceChanges()
+    expect(cart.priceChanges).toEqual([])
+  })
+})

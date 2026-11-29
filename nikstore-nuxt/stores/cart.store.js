@@ -67,5 +67,44 @@ export const useCartStore = defineStore('cart', () => {
     items.value = []
   }
 
-  return { items, totalCount, totalPrice, addItem, removeItem, updateQty, clear }
+  // Prices the customer sees must match what the server will charge. Product pages are cached
+  // for up to a minute (and the cart lives in the browser for days), so a price or discount that
+  // changed in the admin can leave a stale price in the cart. This re-reads each product's live
+  // variant price, corrects the lines, and remembers what changed so the page can say so.
+  const priceChanges = ref([])
+  const defaultFetchProduct = (slug) => $fetch(`/api/v1/products/slug/${encodeURIComponent(slug)}`)
+
+  async function refreshPrices(fetchProduct = defaultFetchProduct) {
+    const slugs = [...new Set(items.value.map((i) => i.slug).filter(Boolean))]
+    const loaded = await Promise.all(slugs.map(async (slug) => {
+      try {
+        const res = await fetchProduct(slug)
+        return [slug, res?.data ?? res]
+      } catch {
+        return [slug, null] // offline / product gone: keep the line as it is, the server re-prices the order anyway
+      }
+    }))
+    const bySlug = new Map(loaded)
+    const changes = []
+    for (const line of items.value) {
+      const variant = (bySlug.get(line.slug)?.variants ?? []).find((v) => v._id === line.variantId)
+      if (!variant) continue
+      const live = typeof variant.finalPrice === 'number' ? variant.finalPrice : variant.price
+      if (Number.isFinite(live) && live !== line.price) {
+        changes.push({ name: line.name, from: line.price, to: live })
+        line.price = live
+      }
+    }
+    priceChanges.value = changes
+    return changes
+  }
+
+  function dismissPriceChanges() {
+    priceChanges.value = []
+  }
+
+  return {
+    items, totalCount, totalPrice, priceChanges,
+    addItem, removeItem, updateQty, clear, refreshPrices, dismissPriceChanges,
+  }
 })

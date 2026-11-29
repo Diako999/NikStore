@@ -29,23 +29,24 @@ export default defineNuxtConfig({
         { name: 'format-detection', content: 'telephone=no' },
       ],
       link: [
-        { rel: 'icon', href: '/favicon.png', type: 'image/png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
     },
   },
 
-  // Hybrid rendering: public pages use SWR, private/CSR-only routes listed
+  // Hybrid rendering: public pages are cached for 30s (maxAge, NOT stale-while-revalidate: SWR hands
+  // the first visitor after expiry an arbitrarily old copy — stale prices, old banners — and only
+  // then refreshes it). Private/CSR-only routes listed
   // for when they exist — /api, /uploads, /socket.io are proxied at request
   // time via server/middleware/proxy.ts, not baked in here.
   routeRules: {
-    '/': { swr: 60 },
-    '/products': { swr: 60 },
-    '/category': { swr: 60 },
-    '/category/**': { swr: 60 },
-    '/product/**': { swr: 60 },
-    '/blog/**': { swr: 60 },
-    '/pages/**': { swr: 60 },
+    '/': { cache: { maxAge: 30, swr: false } },
+    '/products': { cache: { maxAge: 30, swr: false } },
+    '/category': { cache: { maxAge: 30, swr: false } },
+    '/category/**': { cache: { maxAge: 30, swr: false } },
+    '/product/**': { cache: { maxAge: 30, swr: false } },
+    '/blog/**': { cache: { maxAge: 30, swr: false } },
+    '/pages/**': { cache: { maxAge: 30, swr: false } },
     '/search': { ssr: false },
     '/auth/**': { ssr: false },
     '/cart': { ssr: false },

@@ -1,8 +1,10 @@
 <template>
   <div class="page">
+    <AnnouncementBar />
     <slot />
     <AppFooter />
     <ScrollTopButton />
+    <ClientOnly><SitePopup /></ClientOnly>
     <BottomNav :cart-count="cartStore.totalCount" />
   </div>
 </template>
@@ -11,6 +13,8 @@
 import BottomNav from '~/components/ui/BottomNav.vue'
 import ScrollTopButton from '~/components/ui/ScrollTopButton.vue'
 import AppFooter from '~/components/ui/AppFooter.vue'
+import SitePopup from '~/components/ui/SitePopup.vue'
+import AnnouncementBar from '~/components/ui/AnnouncementBar.vue'
 import { useCartStore } from '~/stores/cart.store'
 
 const cartStore = useCartStore()

@@ -9,6 +9,7 @@
 
 <script setup>
 import ThemeToggle from '~/components/ui/ThemeToggle.vue'
+import { safeLink } from '~/utils/safeLink'
 
 const route = useRoute()
 
@@ -27,6 +28,22 @@ useHead({
     'data-theme': computed(() => mode.value),
   },
   titleTemplate: (title) => (title ? `${title} | نیک` : 'نیک | فروشگاه پوشاک'),
+})
+
+// Site-wide SEO + favicon from Admin → تنظیمات. Pages set their own title/description, which win
+// over these defaults; this only fills in what a page does not provide.
+const { settings } = useSiteSettings()
+const siteUrl = String(useRuntimeConfig().public.siteUrl || '').replace(/\/$/, '')
+const absolute = (link) => (link && link.startsWith('/') ? siteUrl + link : link)
+
+useSeoMeta({
+  description: () => settings.value.description || undefined,
+  keywords: () => settings.value.keywords || undefined,
+  ogSiteName: () => settings.value.siteName || undefined,
+  ogImage: () => absolute(safeLink(settings.value.ogImage)) || undefined,
+})
+useHead({
+  link: [{ rel: 'icon', href: computed(() => safeLink(settings.value.faviconUrl) || '/favicon.png') }],
 })
 
 // Whether it actually plays is decided before paint (see the inline script in useHead above).

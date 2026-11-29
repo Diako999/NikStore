@@ -318,7 +318,7 @@ const ss = computed(() => (remainingMs.value === null ? '۳۶' : toPersianDigits
 const trustItems = [
   { icon: 'truck', label: 'ارسال رایگان' },
   { icon: 'shield', label: 'ضمانت اصالت' },
-  { icon: 'card', label: 'پرداخت امن' },
+  { icon: 'card', label: 'پرداخت امن با ادمین' },
   { icon: 'refresh', label: '۷ روز مهلت مرجوعی' },
 ]
 </script>

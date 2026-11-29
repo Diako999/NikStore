@@ -5,6 +5,8 @@
       <span v-if="cartStore.totalCount" class="cart-header__count">{{ toPersianDigits(cartStore.totalCount) }} کالا</span>
     </header>
 
+    <PriceChangeNotice />
+
     <div v-if="!cartStore.items.length" class="cart-empty">
       <div class="cart-empty__icon">
         <AppIcon name="bag" :size="30" :stroke-width="1.6" />
@@ -86,8 +88,12 @@
 import AppIcon from '~/components/icons/AppIcon.vue'
 import { formatPrice, toPersianDigits } from '~/utils/format'
 import { useCartStore } from '~/stores/cart.store'
+import PriceChangeNotice from '~/components/cart/PriceChangeNotice.vue'
 
 const cartStore = useCartStore()
+
+// Re-read live prices so the cart never shows a stale (e.g. expired-discount) price.
+onMounted(() => { cartStore.refreshPrices().catch(() => {}) })
 
 function lineKey(item) {
   return `${item.productId}::${item.variantId}`

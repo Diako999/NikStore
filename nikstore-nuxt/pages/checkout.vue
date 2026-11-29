@@ -8,6 +8,8 @@
       <span class="checkout-header__spacer" />
     </header>
 
+    <PriceChangeNotice />
+
     <div v-if="loading" class="checkout-state">
       <p>در حال آماده‌سازی سفارش...</p>
     </div>
@@ -109,6 +111,7 @@ import { cartService } from '~/services/cart.service'
 import { userService } from '~/services/user.service'
 import { orderService } from '~/services/order.service'
 import GuestShippingForm from '~/components/checkout/GuestShippingForm.vue'
+import PriceChangeNotice from '~/components/cart/PriceChangeNotice.vue'
 import { useAuthStore } from '~/stores/auth.store'
 import { addGuestOrder, loadGuestProfile, saveGuestProfile } from '~/utils/guestStore'
 
@@ -173,6 +176,8 @@ async function init() {
   loading.value = true
   initError.value = ''
   try {
+    // Guests are re-priced on submit; refresh now so the total shown is the total charged.
+    await cartStore.refreshPrices().catch(() => {})
     if (!isGuest.value) {
       await syncCartToServer()
       const { data: srvCart } = await cartService.get()
