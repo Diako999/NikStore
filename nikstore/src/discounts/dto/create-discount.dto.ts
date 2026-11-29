@@ -92,8 +92,21 @@ export class CreateDiscountDto {
   endDate?: string;
 
   // ── Target ───────────────────────────────────────────────────
-  @IsEnum(['all', 'products', 'categories', 'brands', 'brand_category'])
-  targetType: 'all' | 'products' | 'categories' | 'brands' | 'brand_category';
+  @IsEnum([
+    'all',
+    'products',
+    'categories',
+    'brands',
+    'brand_category',
+    'selection',
+  ])
+  targetType:
+    | 'all'
+    | 'products'
+    | 'categories'
+    | 'brands'
+    | 'brand_category'
+    | 'selection';
 
   @IsOptional()
   @IsArray()
@@ -104,6 +117,12 @@ export class CreateDiscountDto {
   @IsArray()
   @IsString({ each: true })
   brandIds?: string[];
+
+  // Product ids for targetType 'selection' (categories go in targetIds).
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  productIds?: string[];
 
   // ── Conditions ───────────────────────────────────────────────
   @IsOptional()

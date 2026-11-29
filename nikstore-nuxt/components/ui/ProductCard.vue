@@ -59,6 +59,8 @@ const fallbackClass = computed(() => {
   overflow: hidden;
   position: relative;
   border: 1px solid transparent;
+  /* dark theme: --glass-shadow is "none", so the card gets its own depth shadow */
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45), 0 3px 8px rgba(0, 0, 0, .35);
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   background:
@@ -144,6 +146,7 @@ const fallbackClass = computed(() => {
 }
 [data-theme='light'] .p-card__name { color: var(--text-primary); }
 
-.p-card__price { font-size: 12px; font-weight: 700; color: var(--brand-light); }
-[data-theme='light'] .p-card__price { color: var(--brand-dark); }
+/* dark: the brand green (#6EB082) sinks into the glass over the page's green glow, so use gold */
+.p-card__price { font-size: 13px; font-weight: 800; color: #F1C45E; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+[data-theme='light'] .p-card__price { color: var(--brand-dark); text-shadow: none; }
 </style>

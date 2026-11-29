@@ -483,6 +483,36 @@ describe('DiscountsService — validation, delete and the active-discount query'
     ).resolves.toBeDefined();
   });
 
+  it('rejects a targeted discount that names nothing to apply to', async () => {
+    for (const targetType of ['products', 'categories', 'brands', 'selection'])
+      await expect(service.create(dto({ targetType }))).rejects.toThrow(
+        BadRequestException,
+      );
+    expect(discountModel.create).not.toHaveBeenCalled();
+  });
+
+  it('stores products and categories together for a "selection" discount', async () => {
+    const pid = new Types.ObjectId().toString();
+    const cid = new Types.ObjectId().toString();
+    discountModel.create.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      title: 'x',
+      discountType: 'percentage',
+      value: 10,
+      toObject: () => ({}),
+    });
+    await service.create(
+      dto({ targetType: 'selection', productIds: [pid], targetIds: [cid] }),
+    );
+    const saved = (
+      discountModel.create.mock.calls as [
+        { productIds: unknown[]; targetIds: unknown[] },
+      ][]
+    )[0][0];
+    expect(saved.productIds.map(String)).toEqual([pid]);
+    expect(saved.targetIds.map(String)).toEqual([cid]);
+  });
+
   it('remove() really deletes the record and clears the active-discount cache', async () => {
     discountModel.findByIdAndDelete.mockResolvedValue({ _id: 'x' });
     await service.remove(new Types.ObjectId().toString());

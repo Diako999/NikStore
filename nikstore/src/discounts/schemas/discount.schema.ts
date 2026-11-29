@@ -48,12 +48,30 @@ export class Discount {
   // ── Target ───────────────────────────────────────────────────
   @Prop({
     required: true,
-    enum: ['all', 'products', 'categories', 'brands', 'brand_category'],
+    enum: [
+      'all',
+      'products',
+      'categories',
+      'brands',
+      'brand_category',
+      'selection',
+    ],
   })
-  targetType: 'all' | 'products' | 'categories' | 'brands' | 'brand_category';
+  targetType:
+    | 'all'
+    | 'products'
+    | 'categories'
+    | 'brands'
+    | 'brand_category'
+    | 'selection';
 
+  // products → product ids, categories/brand_category/selection → category ids
   @Prop({ type: [{ type: Types.ObjectId }], default: [] })
   targetIds: Types.ObjectId[];
+
+  // Only used by targetType 'selection' (products + categories [+ brands] in ONE discount).
+  @Prop({ type: [{ type: Types.ObjectId }], default: [] })
+  productIds: Types.ObjectId[];
 
   @Prop({ type: [{ type: Types.ObjectId }], default: [] })
   brandIds: Types.ObjectId[];
