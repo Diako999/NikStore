@@ -29,7 +29,10 @@ export class CreateBlogDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^[a-z0-9؀-ۿ-]+$/, { message: 'اسلاگ معتبر نیست' })
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message:
+      'اسلاگ باید فقط حروف کوچک انگلیسی، اعداد و خط تیره داشته باشد (یا خالی بگذارید تا خودکار ساخته شود)',
+  })
   @MaxLength(120)
   slug?: string;
 

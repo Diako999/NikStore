@@ -14,7 +14,8 @@ import {
   CategoryDocument,
 } from '../category/entities/category.schema';
 
-const BASE = 'https://nikstore.ir';
+// Placeholder address — the storefront replaces it with its real address when it serves /sitemap.xml.
+const BASE = process.env.SITE_URL ?? 'https://nikstore.ir';
 
 function urlEntry(
   loc: string,

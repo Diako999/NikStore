@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { BlogService } from './blog.service';
+import { BlogService, slugify } from './blog.service';
 import { Blog, BlogStatus } from './entities/blog.schema';
 import { BlogLike } from './entities/blog-like.schema';
 import { BlogComment } from './entities/blog-comment.schema';
@@ -410,5 +410,21 @@ describe('BlogService', () => {
         NotFoundException,
       );
     });
+  });
+});
+
+describe('slugify (blog)', () => {
+  it('transliterates a Persian title to a Latin, URL-safe slug', () => {
+    const s = slugify('مقاله آزمایشی ویترین');
+    expect(s).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    expect(s.length).toBeGreaterThan(3);
+  });
+
+  it('keeps English titles readable', () => {
+    expect(slugify('Winter Sale 2026!')).toBe('winter-sale-2026');
+  });
+
+  it('never returns an empty slug', () => {
+    expect(slugify('!!!')).toMatch(/^post-\d+$/);
   });
 });

@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { UserService } from './user.service';
 import { User } from './entities/user.schema';
@@ -170,6 +174,49 @@ describe('UserService', () => {
       const result = await service.toggleBlock(userId);
       expect(user.isActive).toBe(false);
       expect(result.isBlocked).toBe(true);
+    });
+
+    const target = (over: object = {}) => ({
+      ...mockUser(),
+      isActive: true,
+      isAdmin: false,
+      role: 'user',
+      save: jest.fn().mockResolvedValue(undefined),
+      toObject: jest.fn().mockReturnThis(),
+      ...over,
+    });
+
+    it('refuses to let an admin block their own account', async () => {
+      model.findById.mockResolvedValue(target());
+      await expect(
+        service.toggleBlock(userId, { _id: userId, isAdmin: true }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(model.findById).not.toHaveBeenCalled();
+    });
+
+    it('lets the main admin block a manager', async () => {
+      const manager = target({ role: 'manager' });
+      model.findById.mockResolvedValue(manager);
+      await service.toggleBlock(userId, { _id: 'other', isAdmin: true });
+      expect(manager.isActive).toBe(false);
+    });
+
+    it('stops a manager from blocking an admin or another manager', async () => {
+      model.findById.mockResolvedValue(target({ isAdmin: true }));
+      await expect(
+        service.toggleBlock(userId, { _id: 'other', isAdmin: false }),
+      ).rejects.toThrow(ForbiddenException);
+      model.findById.mockResolvedValue(target({ role: 'manager' }));
+      await expect(
+        service.toggleBlock(userId, { _id: 'other', isAdmin: false }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('lets a manager block an ordinary customer', async () => {
+      const customer = target();
+      model.findById.mockResolvedValue(customer);
+      await service.toggleBlock(userId, { _id: 'other', isAdmin: false });
+      expect(customer.isActive).toBe(false);
     });
   });
 

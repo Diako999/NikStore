@@ -1,5 +1,6 @@
 import { escapeRegex } from '../../common/utils/escape-regex';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import slugifyLib from 'slugify';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, SortOrder, Types } from 'mongoose';
 import { Blog, BlogDocument, BlogStatus } from './entities/blog.schema';
@@ -12,15 +13,17 @@ import { CreateBlogDto } from './dto/create-blog.dto';
 import { UpdateBlogDto } from './dto/update-blog.dto';
 import { BlogQueryDto } from './dto/blog-query.dto';
 
-function slugify(text: string): string {
+/**
+ * Latin slug from a title (Persian is transliterated, same as products/categories/pages).
+ * Persian characters in a URL break shared links through the storefront's page cache, so slugs
+ * are ASCII-only.
+ */
+export function slugify(text: string): string {
   return (
-    text
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^\w؀-ۿ-]/g, '')
-      .replace(/-+/g, '-')
-      .slice(0, 100) || `post-${Date.now()}`
+    slugifyLib(text, { lower: true, strict: true, locale: 'fa' }).slice(
+      0,
+      100,
+    ) || `post-${Date.now()}`
   );
 }
 

@@ -4,8 +4,10 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -26,8 +28,12 @@ export class CreatePopupDto {
   @IsString()
   buttonText?: string;
 
-  @IsOptional()
+  // Empty is fine; otherwise a site path ("/products") or an https URL (no javascript:/data:/http:).
+  @ValidateIf((o: CreatePopupDto) => !!o.buttonLink)
   @IsString()
+  @Matches(/^(\/(?!\/)\S*|https:\/\/\S+)$/, {
+    message: 'لینک دکمه باید با / (مثل /products) یا https:// شروع شود',
+  })
   buttonLink?: string;
 
   @IsOptional()

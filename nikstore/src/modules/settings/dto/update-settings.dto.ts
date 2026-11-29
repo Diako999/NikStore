@@ -7,9 +7,19 @@ import {
   ValidateNested,
   IsArray,
   Matches,
+  ValidateIf,
   IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+// Links entered here are rendered as href/src on the public site, so only a site path ("/uploads/x")
+// or an https URL is accepted — never javascript:, data:, http: or protocol-relative "//host".
+// Empty means "not set".
+const SAFE_LINK = /^(\/(?!\/)\S*|https:\/\/\S+)$/;
+const HTTPS_ONLY = /^https:\/\/\S+$/;
+const LINK_MSG = 'لینک باید با https:// یا / شروع شود';
+const HTTPS_MSG = 'لینک باید با https:// شروع شود';
+const optionalLink = (o: Record<string, unknown>, key: string) => !!o[key];
 
 // Telegram / Rubika *usernames* (no @, no URL) — the storefront builds the chat link.
 class OrderContactDto {
@@ -27,22 +37,47 @@ class OrderContactDto {
 }
 
 class SocialLinksDto {
-  @IsOptional() @IsString() instagram?: string;
-  @IsOptional() @IsString() telegram?: string;
-  @IsOptional() @IsString() twitter?: string;
-  @IsOptional() @IsString() whatsapp?: string;
-  @IsOptional() @IsString() linkedin?: string;
-  @IsOptional() @IsString() youtube?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'instagram'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  instagram?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'telegram'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  telegram?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'twitter'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  twitter?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'whatsapp'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  whatsapp?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'linkedin'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  linkedin?: string;
+  @ValidateIf((o: SocialLinksDto) => optionalLink(o as never, 'youtube'))
+  @IsString()
+  @Matches(HTTPS_ONLY, { message: HTTPS_MSG })
+  youtube?: string;
 }
 
 class AddressDto {
   @IsString() @MaxLength(300) text: string;
-  @IsOptional() @IsString() @MaxLength(300) mapsUrl?: string;
+  @ValidateIf((o: AddressDto) => optionalLink(o as never, 'mapsUrl'))
+  @IsString()
+  @MaxLength(300)
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  mapsUrl?: string;
 }
 
 class FooterLinkDto {
   @IsString() @MaxLength(60) label: string;
-  @IsString() @MaxLength(200) url: string;
+  @IsString()
+  @MaxLength(200)
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  url: string;
 }
 
 const HEX_OR_EMPTY = /^(#[0-9A-Fa-f]{6})?$/;
@@ -80,7 +115,11 @@ class AnnouncementBarDto {
   @IsString()
   @Matches(/^#[0-9A-Fa-f]{6}$/, { message: 'رنگ باید hex باشد' })
   textColor?: string;
-  @IsOptional() @IsString() @MaxLength(200) link?: string;
+  @ValidateIf((o: AnnouncementBarDto) => optionalLink(o as never, 'link'))
+  @IsString()
+  @MaxLength(200)
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  link?: string;
 }
 
 class TrustItemDto {
@@ -143,17 +182,36 @@ export class UpdateSettingsDto {
   // General
   @IsOptional() @IsString() @MaxLength(80) siteName?: string;
   @IsOptional() @IsString() @MaxLength(120) tagline?: string;
-  @IsOptional() @IsString() logoUrl?: string;
-  @IsOptional() @IsString() faviconUrl?: string;
+  @ValidateIf((o: UpdateSettingsDto) => optionalLink(o as never, 'logoUrl'))
+  @IsString()
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  logoUrl?: string;
+  @ValidateIf((o: UpdateSettingsDto) => optionalLink(o as never, 'faviconUrl'))
+  @IsString()
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  faviconUrl?: string;
 
   // Homepage hero
-  @IsOptional() @IsString() heroImageDark?: string;
-  @IsOptional() @IsString() heroImageLight?: string;
+  @ValidateIf((o: UpdateSettingsDto) =>
+    optionalLink(o as never, 'heroImageDark'),
+  )
+  @IsString()
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  heroImageDark?: string;
+  @ValidateIf((o: UpdateSettingsDto) =>
+    optionalLink(o as never, 'heroImageLight'),
+  )
+  @IsString()
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  heroImageLight?: string;
 
   // SEO
   @IsOptional() @IsString() @MaxLength(160) description?: string;
   @IsOptional() @IsString() @MaxLength(250) keywords?: string;
-  @IsOptional() @IsString() ogImage?: string;
+  @ValidateIf((o: UpdateSettingsDto) => optionalLink(o as never, 'ogImage'))
+  @IsString()
+  @Matches(SAFE_LINK, { message: LINK_MSG })
+  ogImage?: string;
 
   // Social
   @IsOptional()
@@ -178,7 +236,10 @@ export class UpdateSettingsDto {
   @IsString({ each: true })
   @MaxLength(20, { each: true })
   mobiles?: string[];
-  @IsOptional() @IsEmail() email?: string;
+  // The admin form always sends the field; empty means "no public email", not "invalid email".
+  @ValidateIf((o: UpdateSettingsDto) => !!o.email)
+  @IsEmail({}, { message: 'ایمیل معتبر نیست' })
+  email?: string;
   @IsOptional() @IsString() @MaxLength(200) address?: string;
   @IsOptional()
   @IsArray()

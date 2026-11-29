@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Popup, PopupDocument } from './entities/popup.schema';
@@ -32,6 +36,11 @@ export class PopupService {
   }
 
   async create(dto: CreatePopupDto): Promise<PopupDocument> {
+    // An empty popup would be shown to every visitor as a blank dialog.
+    if (!dto.title?.trim() && !dto.description?.trim() && !dto.imageUrl?.trim())
+      throw new BadRequestException(
+        'پاپ‌آپ باید حداقل عنوان، توضیحات یا تصویر داشته باشد',
+      );
     const popup = await this.popupModel.create(dto);
     return popup.toObject();
   }

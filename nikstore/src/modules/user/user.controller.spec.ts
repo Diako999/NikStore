@@ -168,9 +168,10 @@ describe('UserController', () => {
   describe('block', () => {
     it('toggles block and returns isBlocked flag', async () => {
       mockService.toggleBlock.mockResolvedValue({ isBlocked: true });
-      const result = await controller.block(userId);
+      const result = await controller.block(userId, mockUser);
       expect(result.isBlocked).toBe(true);
-      expect(mockService.toggleBlock).toHaveBeenCalledWith(userId);
+      // The acting admin is passed along so the service can refuse self-blocking.
+      expect(mockService.toggleBlock).toHaveBeenCalledWith(userId, mockUser);
     });
   });
 });

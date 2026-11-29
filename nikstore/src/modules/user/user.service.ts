@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   Logger,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -246,11 +247,22 @@ export class UserService {
   // `findAll` above.
   async toggleBlock(
     userId: string,
+    actor?: { _id: Types.ObjectId | string; isAdmin?: boolean },
   ): Promise<User & { _id: Types.ObjectId; isBlocked: boolean }> {
     if (!Types.ObjectId.isValid(userId))
       throw new BadRequestException('شناسه کاربر معتبر نیست');
+    // Blocking yourself would lock the only admin out of the panel.
+    if (actor && String(actor._id) === userId)
+      throw new ForbiddenException(
+        'نمی‌توانید حساب کاربری خودتان را مسدود کنید',
+      );
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('کاربر یافت نشد');
+    // Staff accounts (admin / manager) can only be blocked by the main admin.
+    if (actor && !actor.isAdmin && (user.isAdmin || user.role !== 'user'))
+      throw new ForbiddenException(
+        'فقط ادمین اصلی می‌تواند حساب مدیران را مسدود کند',
+      );
     user.isActive = !user.isActive;
     await user.save();
     this.logger.log(`User ${userId} isActive → ${user.isActive}`);

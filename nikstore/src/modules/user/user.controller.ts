@@ -102,7 +102,7 @@ export class UserController {
 
   @UseGuards(AdminGuard)
   @Patch(':id/block')
-  block(@Param('id') id: string) {
-    return this.userService.toggleBlock(id);
+  block(@Param('id') id: string, @CurrentUser() actor: UserDocument) {
+    return this.userService.toggleBlock(id, actor);
   }
 }
