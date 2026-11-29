@@ -25,6 +25,9 @@ function loadPersisted() {
 // the local copy, then loads the server list.
 export const useWishlistStore = defineStore('wishlist', () => {
   const ids = ref(loadPersisted())
+  // Bumped on logout so in-flight sync/merge/toggle responses from the previous
+  // session can't write one account's favorites into the next (or guest) state.
+  let session = 0
 
   const loggedIn = () => useAuthStore().isLoggedIn
 
@@ -53,26 +56,30 @@ export const useWishlistStore = defineStore('wishlist', () => {
       return
     }
     // Optimistic update, rolled back if the server call fails.
+    const startedIn = session
     flipLocal(productId)
     try {
       const { data } = await wishlistService.toggle(productId)
+      if (startedIn !== session) return
       const has = ids.value.includes(productId)
       if (data?.added && !has) ids.value.push(productId)
       else if (data && data.added === false && has) flipLocal(productId)
     } catch {
-      flipLocal(productId)
+      if (startedIn === session) flipLocal(productId)
     }
   }
 
   // Replace local state with the account's server wishlist.
   async function sync() {
     if (!loggedIn()) return
+    const startedIn = session
     const all = []
     for (let page = 1; page <= 50; page++) {
       const { data } = await wishlistService.get({ page, limit: 100 })
       all.push(...(data?.products || []).map((p) => p._id))
       if (page >= (data?.totalPages || 0)) break
     }
+    if (startedIn !== session || !loggedIn()) return // logged out / switched while fetching
     ids.value = all
   }
 
@@ -81,6 +88,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   // flips state, so blindly calling it on an id the account already has would
   // remove it.
   async function mergeIntoAccount() {
+    const startedIn = session
     const localIds = ids.value.slice()
     await Promise.all(localIds.map(async (id) => {
       try {
@@ -90,6 +98,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
         // Product may no longer exist, or the request failed — skip it.
       }
     }))
+    if (startedIn !== session) return
     try { window.localStorage.removeItem(STORAGE_KEY) } catch {}
     await sync()
   }
@@ -97,6 +106,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   // On logout, drop the account's favorites from memory and go back to the
   // (empty) guest list.
   function resetToGuest() {
+    session++
     ids.value = []
     try { window.localStorage.removeItem(STORAGE_KEY) } catch {}
   }

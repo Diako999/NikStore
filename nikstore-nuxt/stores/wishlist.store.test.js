@@ -89,4 +89,19 @@ describe('wishlist store', () => {
     await nextTick()
     expect(s.ids).toEqual([])
   })
+
+  it('ignores an in-flight sync that finishes after logout', async () => {
+    loggedIn.value = true
+    server.ids = new Set(['secret'])
+    const s = await freshStore()
+    const { wishlistService } = await import('~/services/wishlist.service')
+    let release
+    wishlistService.get.mockImplementationOnce(() => new Promise((r) => { release = () => r({ data: { products: [{ _id: 'secret' }], totalPages: 1 } }) }))
+    const pending = s.sync()
+    loggedIn.value = false
+    s.resetToGuest()
+    release()
+    await pending
+    expect(s.ids).toEqual([])
+  })
 })
