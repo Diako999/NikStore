@@ -45,4 +45,11 @@ describe('errorMessage', () => {
   it('translateValidationMessage ignores non-strings', () => {
     expect(translateValidationMessage(undefined)).toBe('')
   })
+
+  it('translates common plain-English server messages', () => {
+    expect(errorMessage(apiError(413, 'File too large'))).toMatch(/حجم فایل/)
+    expect(errorMessage(apiError(429, 'ThrottlerException: Too Many Requests'))).toMatch(/تعداد درخواست/)
+    expect(errorMessage(apiError(401, 'Unauthorized'))).toMatch(/دوباره وارد/)
+    expect(errorMessage(apiError(500, 'Internal server error'))).toMatch(/خطای داخلی/)
+  })
 })

@@ -74,6 +74,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { reviewService } from '../../services/review.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'product', label: 'محصول' },
@@ -134,8 +135,13 @@ async function fetchReviews() {
 }
 
 async function setStatus(row, status) {
-  await reviewService.updateStatus(row._id, { status })
-  await fetchReviews()
+  try {
+    await reviewService.updateStatus(row._id, { status })
+    toast.success(status === 'approved' ? 'نظر تایید شد' : 'نظر رد شد')
+    await fetchReviews()
+  } catch {
+    // reported by the global error toast
+  }
 }
 
 function confirmDelete(row) {
@@ -149,7 +155,10 @@ async function handleDelete() {
   try {
     await reviewService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchReviews()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

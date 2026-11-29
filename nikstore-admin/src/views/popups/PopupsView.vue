@@ -80,6 +80,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { popupService } from '../../services/popup.service'
+import { toast } from '../../composables/useToast'
 import { uploadService } from '../../services/upload.service'
 
 const columns = [
@@ -151,18 +152,34 @@ async function onImagePick(e) {
   try {
     const { data } = await uploadService.uploadImage(file, 'banners')
     form.value.imageUrl = data.original.url
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     uploading.value = false
   }
 }
 
 async function submit() {
+  const f = form.value
+  if (!(f.title || '').trim() && !(f.description || '').trim() && !f.imageUrl)
+    return toast.error('حداقل یکی از عنوان، توضیحات یا تصویر را وارد کنید')
+  const link = (f.buttonLink || '').trim()
+  if (link && !/^(\/(?!\/)\S*|https:\/\/\S+)$/.test(link))
+    return toast.error('لینک دکمه باید با / (مثل /products) یا https:// شروع شود')
+  if (link && !(f.buttonText || '').trim()) return toast.error('برای نمایش دکمه، متن دکمه را هم وارد کنید')
+  const delay = Number(f.showDelay)
+  if (!(delay >= 0 && delay <= 30)) return toast.error('تاخیر نمایش باید بین ۰ تا ۳۰ ثانیه باشد')
+
   saving.value = true
   try {
-    if (editing.value) await popupService.update(editing.value._id, form.value)
-    else await popupService.create(form.value)
+    const payload = { ...f, buttonLink: link, showDelay: delay }
+    if (editing.value) await popupService.update(editing.value._id, payload)
+    else await popupService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'پاپ‌آپ ذخیره شد' : 'پاپ‌آپ ایجاد شد؛ تا یک دقیقه دیگر در سایت نمایش داده می‌شود')
     await fetchPopups()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open.
   } finally {
     saving.value = false
   }
@@ -184,7 +201,10 @@ async function handleDelete() {
   try {
     await popupService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchPopups()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

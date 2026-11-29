@@ -70,6 +70,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { categoryService } from '../../services/category.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'name', label: 'نام' },
@@ -150,13 +151,20 @@ function openEdit(row) {
 }
 
 async function submit() {
+  const name = (form.value.name || '').trim()
+  if (!name) return toast.error('نام دسته‌بندی را وارد کنید')
+  if (name.length > 80) return toast.error('نام دسته‌بندی نباید بیشتر از ۸۰ کاراکتر باشد')
+
   saving.value = true
   try {
-    const payload = { ...form.value, parent: form.value.parent || undefined }
+    const payload = { ...form.value, name, parent: form.value.parent || undefined }
     if (editing.value) await categoryService.update(editing.value._id, payload)
     else await categoryService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'دسته‌بندی ذخیره شد' : 'دسته‌بندی ایجاد شد')
     await fetchCategories()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open.
   } finally {
     saving.value = false
   }
@@ -173,7 +181,10 @@ async function handleDelete() {
   try {
     await categoryService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchCategories()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

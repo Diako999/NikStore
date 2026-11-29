@@ -58,6 +58,7 @@ import AdminInput from '../../components/common/AdminInput.vue'
 import AdminBadge from '../../components/common/AdminBadge.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { pageService } from '../../services/page.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'title', label: 'عنوان' },
@@ -105,7 +106,10 @@ async function handleDelete() {
   try {
     await pageService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchPages()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

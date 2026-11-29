@@ -66,6 +66,7 @@ import AdminModal from '../../components/common/AdminModal.vue'
 import AdminInput from '../../components/common/AdminInput.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { colorService } from '../../services/color.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'name', label: 'رنگ' },
@@ -114,12 +115,21 @@ function openEdit(row) {
 }
 
 async function submit() {
+  const name = (form.value.name || '').trim()
+  if (!name) return toast.error('نام رنگ را وارد کنید')
+  const hex = (form.value.hex || '').trim()
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return toast.error('کد رنگ باید به شکل #RRGGBB باشد (مثلاً #3D8B52)')
+
   saving.value = true
   try {
-    if (editing.value) await colorService.update(editing.value._id, form.value)
-    else await colorService.create(form.value)
+    const payload = { ...form.value, name, hex }
+    if (editing.value) await colorService.update(editing.value._id, payload)
+    else await colorService.create(payload)
     modalOpen.value = false
+    toast.success(editing.value ? 'رنگ ذخیره شد' : 'رنگ ایجاد شد')
     await fetchColors()
+  } catch {
+    // The server's reason is shown by the global toast; keep the dialog open.
   } finally {
     saving.value = false
   }
@@ -136,7 +146,10 @@ async function handleDelete() {
   try {
     await colorService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchColors()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

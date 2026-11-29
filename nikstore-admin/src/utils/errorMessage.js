@@ -13,10 +13,22 @@ const FIELD_LABELS = {
 
 const label = (field) => FIELD_LABELS[field] || field
 
+// Plain English messages the server or its libraries can return outside of field validation.
+const KNOWN_ENGLISH = [
+  [/file too large|payload too large|request entity too large/i, 'حجم فایل بیش از حد مجاز است (حداکثر ۵ مگابایت)'],
+  [/too many requests|throttler/i, 'تعداد درخواست‌ها زیاد است؛ کمی صبر کنید و دوباره تلاش کنید'],
+  [/^unauthorized/i, 'نشست شما منقضی شده است؛ دوباره وارد شوید'],
+  [/^forbidden/i, 'شما دسترسی انجام این کار را ندارید'],
+  [/not found/i, 'مورد درخواستی پیدا نشد'],
+  [/unexpected field/i, 'فایل ارسالی معتبر نیست'],
+  [/internal server error/i, 'خطای داخلی سرور؛ کمی بعد دوباره تلاش کنید'],
+]
+
 export function translateValidationMessage(msg) {
   if (typeof msg !== 'string') return ''
   // Messages that are already Persian (custom messages from the API) pass through untouched.
   if (/[؀-ۿ]/.test(msg)) return msg
+  for (const [pattern, fa] of KNOWN_ENGLISH) if (pattern.test(msg)) return fa
 
   const field = msg.split(' ')[0]
   let m

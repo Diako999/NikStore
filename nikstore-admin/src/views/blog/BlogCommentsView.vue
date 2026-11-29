@@ -78,6 +78,7 @@ import AdminBadge from '../../components/common/AdminBadge.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { blogService } from '../../services/blog.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'content', label: 'متن نظر' },
@@ -148,6 +149,9 @@ async function handleApprove(row) {
     await blogService.approveComment(row._id)
     row.isApproved = true
     pendingCount.value = Math.max(0, pendingCount.value - 1)
+    toast.success('نظر تایید شد')
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     approvingId.value = null
   }
@@ -165,6 +169,8 @@ async function handleDelete() {
     await blogService.deleteComment(toDelete.value._id)
     confirmOpen.value = false
     await fetchComments()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

@@ -60,7 +60,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DOMPurify from 'dompurify'
 import AdminCard from '../../components/common/AdminCard.vue'
@@ -69,6 +69,7 @@ import AdminInput from '../../components/common/AdminInput.vue'
 import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import { pageService } from '../../services/page.service'
+import { toast } from '../../composables/useToast'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,6 +106,10 @@ async function loadPage() {
   }
 }
 
+// Clear a field's message as soon as it is fixed.
+for (const key of ['title', 'slug', 'content'])
+  watch(() => form.value[key], (v) => { if ((v || '').trim()) delete errors.value[key] })
+
 function validate() {
   errors.value = {}
   if (!form.value.title.trim()) errors.value.title = 'عنوان الزامی است'
@@ -119,7 +124,10 @@ async function handleSubmit() {
   try {
     if (isEdit.value) await pageService.update(route.params.id, form.value)
     else await pageService.create(form.value)
+    toast.success(isEdit.value ? 'صفحه ذخیره شد' : 'صفحه ایجاد شد')
     router.push('/pages')
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     saving.value = false
   }

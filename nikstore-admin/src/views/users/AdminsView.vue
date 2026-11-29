@@ -105,6 +105,7 @@ import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import { adminService } from '../../services/admin.service'
 import { useAuthStore } from '../../stores/auth.store'
+import { toast } from '../../composables/useToast'
 
 const auth = useAuthStore()
 
@@ -179,7 +180,10 @@ async function applyRoleChange() {
     await adminService.setUserRole(pendingUser.value._id, pendingRole.value)
     confirmOpen.value = false
     pendingRole.value = null
+    toast.success('نقش کاربر تغییر کرد')
     await loadAdmins()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     changingRole.value = false
   }
@@ -213,7 +217,10 @@ async function savePermissions() {
   try {
     await adminService.setUserPermissions(permissionsTarget.value._id, permissionsDraft.value)
     permissionsOpen.value = false
+    toast.success('دسترسی‌ها ذخیره شد')
     await loadAdmins()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     savingPermissions.value = false
   }

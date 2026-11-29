@@ -27,6 +27,11 @@
                 {{ showPreview ? 'ویرایش' : 'پیش‌نمایش' }}
               </button>
             </div>
+            <div v-if="!showPreview" ref="editorWrap" class="blog-form__toolbar" role="toolbar" aria-label="قالب‌بندی متن">
+              <button v-for="b in toolbar" :key="b.kind" type="button" class="blog-form__tool" :title="b.title" :aria-label="b.title" @click="format(b.kind)">
+                {{ b.label }}
+              </button>
+            </div>
             <AdminTextarea
               v-if="!showPreview"
               v-model="form.content"
@@ -92,9 +97,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DOMPurify from 'dompurify'
+import { applyFormat } from '../../utils/htmlFormat'
 import AdminCard from '../../components/common/AdminCard.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import AdminInput from '../../components/common/AdminInput.vue'
@@ -103,6 +109,8 @@ import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import { blogService } from '../../services/blog.service'
 import { uploadService } from '../../services/upload.service'
+import { toast } from '../../composables/useToast'
+import { errorMessage } from '../../utils/errorMessage'
 
 const route = useRoute()
 const router = useRouter()
@@ -134,6 +142,35 @@ const uploading = ref(false)
 const loadError = ref('')
 const showPreview = ref(false)
 const fileInput = ref(null)
+
+const editorWrap = ref(null)
+const toolbar = [
+  { kind: 'h2', label: 'H2', title: 'عنوان بخش' },
+  { kind: 'h3', label: 'H3', title: 'زیرعنوان' },
+  { kind: 'p', label: '¶', title: 'پاراگراف' },
+  { kind: 'bold', label: 'B', title: 'پررنگ' },
+  { kind: 'italic', label: 'I', title: 'کج' },
+  { kind: 'ul', label: '•', title: 'فهرست' },
+  { kind: 'ol', label: '1.', title: 'فهرست شماره‌دار' },
+  { kind: 'quote', label: '❝', title: 'نقل‌قول' },
+  { kind: 'link', label: '🔗', title: 'لینک' },
+]
+
+// Wraps the selected text of the content box in the chosen HTML tags (see utils/htmlFormat.js).
+function format(kind) {
+  // The content box is the element right after the toolbar (the excerpt box above it is a different textarea).
+  const ta = editorWrap.value?.nextElementSibling?.querySelector('textarea')
+  if (!ta) return
+  let arg
+  if (kind === 'link') {
+    arg = window.prompt('آدرس لینک (با https:// یا / شروع شود):', 'https://')
+    if (!arg) return
+    if (!/^(\/(?!\/)\S*|https:\/\/\S+)$/.test(arg.trim())) return toast.error('آدرس لینک باید با https:// یا / شروع شود')
+  }
+  const { text, selStart, selEnd } = applyFormat(form.value.content || '', ta.selectionStart, ta.selectionEnd, kind, arg)
+  form.value.content = text
+  nextTick(() => { ta.focus(); ta.setSelectionRange(selStart, selEnd) })
+}
 
 const sanitizedContent = computed(() => DOMPurify.sanitize(form.value.content || ''))
 
@@ -170,6 +207,10 @@ async function handleFileChange(event) {
     event.target.value = ''
   }
 }
+
+// Clear a field's message as soon as it is fixed.
+watch(() => form.value.title, (v) => { if ((v || '').trim().length >= 3) delete errors.value.title })
+watch(() => form.value.content, (v) => { if ((v || '').trim().length >= 10) delete errors.value.content })
 
 function validate() {
   errors.value = {}
@@ -209,9 +250,10 @@ async function handleSubmit() {
     } else {
       await blogService.create(payload)
     }
+    toast.success(isEdit.value ? 'مقاله ذخیره شد' : 'مقاله ثبت شد')
     router.push('/blog')
   } catch (error) {
-    loadError.value = error.response?.data?.message || 'ذخیره مقاله با خطا مواجه شد'
+    loadError.value = errorMessage(error)
   } finally {
     saving.value = false
   }
@@ -279,6 +321,9 @@ onMounted(() => {
   font-weight: 600;
   color: var(--text-secondary);
 }
+.blog-form__toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+.blog-form__tool { min-width: 34px; height: 32px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 700; font-family: inherit; color: var(--text-primary); background: var(--glass); border: 1px solid var(--glass-border); cursor: pointer; }
+.blog-form__tool:hover { background: var(--glass-strong); }
 .blog-form__preview-toggle {
   font-size: 12px;
   font-weight: 600;

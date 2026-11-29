@@ -46,6 +46,7 @@
               <AdminButton variant="ghost" size="sm">مشاهده</AdminButton>
             </RouterLink>
             <AdminButton
+              v-if="row._id !== auth.user?._id"
               variant="ghost"
               size="sm"
               @click="askToggleBlock(row)"
@@ -73,6 +74,7 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '../../stores/auth.store'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AdminCard from '../../components/common/AdminCard.vue'
@@ -84,6 +86,7 @@ import AdminButton from '../../components/common/AdminButton.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { userService } from '../../services/user.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'fullName', label: 'کاربر' },
@@ -102,6 +105,7 @@ const users = ref([])
 const total = ref(0)
 const page = ref(1)
 const limit = 20
+const auth = useAuthStore()
 const loading = ref(true)
 const search = ref('')
 const statusFilter = ref('')
@@ -160,7 +164,10 @@ async function confirmToggleBlock() {
   try {
     await userService.toggleUserBlock(pendingUser.value._id)
     confirmOpen.value = false
+    toast.success('وضعیت کاربر به‌روزرسانی شد')
     await loadUsers()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     toggling.value = false
   }

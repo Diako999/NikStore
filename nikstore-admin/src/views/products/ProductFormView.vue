@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminCard from '../../components/common/AdminCard.vue'
 import AdminInput from '../../components/common/AdminInput.vue'
@@ -83,6 +83,8 @@ import { productService } from '../../services/product.service'
 import { categoryService } from '../../services/category.service'
 import { brandService } from '../../services/brand.service'
 import { colorService } from '../../services/color.service'
+import { toast } from '../../composables/useToast'
+import { errorMessage } from '../../utils/errorMessage'
 
 const route = useRoute()
 const router = useRouter()
@@ -153,6 +155,10 @@ function removeSpec(index) {
   form.specs.splice(index, 1)
 }
 
+// Clear a field's message as soon as the field is fixed, instead of leaving it until the next submit.
+watch(() => form.name, (v) => { if (v.trim()) errors.name = '' })
+watch(() => form.category, (v) => { if (v) errors.category = '' })
+
 function validate() {
   errors.name = form.name.trim() ? '' : 'نام محصول الزامی است'
   errors.category = form.category ? '' : 'انتخاب دسته‌بندی الزامی است'
@@ -210,9 +216,10 @@ async function handleSubmit() {
     } else {
       await productService.create(payload)
     }
+    toast.success(isEdit.value ? 'محصول ذخیره شد' : 'محصول ایجاد شد؛ تا کمتر از یک دقیقه دیگر در سایت دیده می‌شود')
     router.push('/products')
   } catch (err) {
-    loadError.value = err.response?.data?.message || 'ذخیره محصول با خطا مواجه شد'
+    loadError.value = errorMessage(err)
   } finally {
     saving.value = false
   }

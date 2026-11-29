@@ -39,6 +39,7 @@
             </dl>
           </div>
           <AdminButton
+            v-if="user._id !== auth.user?._id"
             :variant="user.isBlocked ? 'primary' : 'danger'"
             :loading="toggling"
             @click="confirmOpen = true"
@@ -126,6 +127,7 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '../../stores/auth.store'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AdminCard from '../../components/common/AdminCard.vue'
@@ -136,11 +138,13 @@ import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import { userService } from '../../services/user.service'
+import { toast } from '../../composables/useToast'
 
 const route = useRoute()
 const userId = route.params.id
 
 const user = ref(null)
+const auth = useAuthStore()
 const loading = ref(true)
 const confirmOpen = ref(false)
 const toggling = ref(false)
@@ -228,7 +232,10 @@ async function toggleBlock() {
   try {
     await userService.toggleUserBlock(userId)
     confirmOpen.value = false
+    toast.success('وضعیت کاربر به‌روزرسانی شد')
     await loadUser()
+  } catch {
+    // reported by the global error toast (e.g. blocking your own account is refused)
   } finally {
     toggling.value = false
   }

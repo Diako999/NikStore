@@ -90,6 +90,7 @@ import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import { blogService } from '../../services/blog.service'
+import { toast } from '../../composables/useToast'
 
 const columns = [
   { key: 'featuredImage', label: 'تصویر', width: '64px' },
@@ -171,7 +172,10 @@ async function handleDelete() {
   try {
     await blogService.remove(toDelete.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await fetchPosts()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     deleting.value = false
     toDelete.value = null

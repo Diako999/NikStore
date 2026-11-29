@@ -27,7 +27,7 @@
                 <div>
                   <div class="order-detail__item-name">{{ row.name }}</div>
                   <div v-if="row.attributes?.length" class="order-detail__item-attrs">
-                    {{ row.attributes.map((a) => `${a.name}: ${a.value}`).join(' / ') }}
+                    {{ row.attributes.map((a) => `${a.key ?? a.name}: ${a.value}`).join(' / ') }}
                   </div>
                 </div>
               </div>
@@ -145,6 +145,8 @@ import {
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUS_BADGE,
 } from '../../constants/orderStatus'
+import { toast } from '../../composables/useToast'
+import { errorMessage } from '../../utils/errorMessage'
 
 const route = useRoute()
 const order = ref(null)
@@ -176,7 +178,10 @@ async function changeStatus(status) {
   updating.value = true
   try {
     await orderService.updateStatus(route.params.id, { status })
+    toast.success('وضعیت سفارش به‌روزرسانی شد')
     await load()
+  } catch {
+    // reported by the global error toast
   } finally {
     updating.value = false
   }
@@ -188,9 +193,10 @@ async function setPayment(next) {
   try {
     await orderService.updatePaymentStatus(route.params.id, { paymentStatus: next })
     confirmingPaid.value = false
+    toast.success('پرداخت ثبت شد؛ وضعیت سفارش به «تایید شده» تغییر کرد')
     await load()
   } catch (error) {
-    paymentError.value = error.response?.data?.message || 'ثبت وضعیت پرداخت با خطا مواجه شد'
+    paymentError.value = errorMessage(error)
   } finally {
     updating.value = false
   }

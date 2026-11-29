@@ -97,19 +97,6 @@
           </div>
         </AdminCard>
 
-        <AdminCard title="ظاهر فروشگاه">
-          <div class="settings-view__fields settings-view__fields--grid">
-            <AdminInput v-model="form.theme.preset" label="پیش‌فرض تم" :disabled="readOnly" />
-            <AdminInput v-model="form.theme.primaryColor" label="رنگ اصلی" :disabled="readOnly" />
-            <AdminSelect
-              v-model="form.theme.defaultMode"
-              label="حالت پیش‌فرض"
-              :options="themeModeOptions"
-              :disabled="readOnly"
-            />
-          </div>
-        </AdminCard>
-
         <AdminCard title="ثبت‌نام کاربران">
           <p class="settings-view__hint">
             تا زمانی که پیامک تایید (OTP) فعال نشده، ثبت‌نام کاربران جدید بسته بماند. مشتریان بدون حساب هم می‌توانند سفارش دهند.
@@ -159,23 +146,6 @@
           </div>
         </AdminCard>
 
-        <AdminCard title="نشان‌های اعتماد" class="settings-view__span-2">
-          <ListEditor
-            :items="form.trustItems"
-            :disabled="readOnly"
-            @add="form.trustItems.push({ icon: '', title: '', subtitle: '', bgColor: '' })"
-            @remove="(i) => form.trustItems.splice(i, 1)"
-          >
-            <template #item="{ index }">
-              <div class="settings-view__trust-row">
-                <AdminInput v-model="form.trustItems[index].icon" placeholder="ایموجی" :disabled="readOnly" />
-                <AdminInput v-model="form.trustItems[index].title" placeholder="عنوان" :disabled="readOnly" />
-                <AdminInput v-model="form.trustItems[index].subtitle" placeholder="توضیح" :disabled="readOnly" />
-                <AdminInput v-model="form.trustItems[index].bgColor" placeholder="رنگ" :disabled="readOnly" />
-              </div>
-            </template>
-          </ListEditor>
-        </AdminCard>
       </div>
 
       <AdminCard v-if="auth.isSuperAdmin" title="سیستم">
@@ -217,6 +187,8 @@ import AdminBadge from '../../components/common/AdminBadge.vue'
 import { settingsService } from '../../services/settings.service'
 import { adminService } from '../../services/admin.service'
 import { useAuthStore } from '../../stores/auth.store'
+import { errorMessage } from '../../utils/errorMessage'
+import { validateSettingsLinks } from '../../utils/links'
 
 // Small in-file helper for "add/remove row" list fields (mobiles, footer
 // links, trust items) so the template above doesn't repeat the same
@@ -289,11 +261,6 @@ const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
 
-const themeModeOptions = [
-  { label: 'روشن', value: 'light' },
-  { label: 'تاریک', value: 'dark' },
-  { label: 'سیستم', value: 'system' },
-]
 const smsProviderOptions = [
   { label: 'آزمایشی (mock)', value: 'mock' },
   { label: 'کاوه‌نگار', value: 'kavenegar' },
@@ -304,6 +271,8 @@ async function loadSettings() {
   try {
     const { data } = await settingsService.getSettings()
     form.value = normalize(data)
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     loading.value = false
   }
@@ -350,13 +319,26 @@ async function save() {
   saving.value = true
   saveError.value = ''
   saved.value = false
+  const email = (form.value.email || '').trim()
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    saveError.value = 'ایمیل واردشده معتبر نیست (یا آن را خالی بگذارید)'
+    saving.value = false
+    return
+  }
+  const linkProblem = validateSettingsLinks(form.value)
+  if (linkProblem) {
+    saveError.value = linkProblem
+    saving.value = false
+    return
+  }
   try {
     const { data } = await settingsService.updateSettings(form.value)
     form.value = normalize(data)
     saved.value = true
     setTimeout(() => (saved.value = false), 3000)
   } catch (error) {
-    saveError.value = error.response?.data?.message || 'ذخیره تنظیمات با خطا مواجه شد'
+    // Shown in the banner above; the global error toast is suppressed for this call (silent).
+    saveError.value = errorMessage(error)
   } finally {
     saving.value = false
   }

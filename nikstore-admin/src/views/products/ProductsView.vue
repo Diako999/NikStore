@@ -80,6 +80,7 @@ import ProductFilters from './components/ProductFilters.vue'
 import { productService } from '../../services/product.service'
 import { categoryService } from '../../services/category.service'
 import { formatPrice, formatNumber } from '../../utils/format'
+import { toast } from '../../composables/useToast'
 
 const router = useRouter()
 
@@ -144,9 +145,10 @@ async function loadCategories() {
 async function handleDuplicate(row) {
   try {
     await productService.duplicate(row._id)
+    toast.success('نسخه‌ای از محصول ساخته شد (پیش‌نویس)')
     await load()
   } catch {
-    // silently ignored — table stays as-is if duplication fails
+    // reported by the global error toast — the table stays as-is
   }
 }
 
@@ -161,7 +163,10 @@ async function handleRemove() {
   try {
     await productService.remove(pendingProduct.value._id)
     confirmOpen.value = false
+    toast.success('حذف شد')
     await load()
+  } catch {
+    // The failure is reported by the global error toast; nothing else to undo here.
   } finally {
     removing.value = false
   }
