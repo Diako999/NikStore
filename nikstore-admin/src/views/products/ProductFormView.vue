@@ -56,8 +56,8 @@
         </AdminCard>
 
         <AdminCard title="برچسب‌ها">
-          <AdminInput v-model="tagsInput" placeholder="برچسب‌ها را با ویرگول جدا کنید" />
-          <p class="product-form__hint">مثلاً: تخفیف‌دار، پرفروش، جدید</p>
+          <TagPicker v-model="form.tags" />
+          <p class="product-form__hint">از برچسب‌های ذخیره‌شده انتخاب کنید یا برچسب جدید بسازید؛ برچسب جدید برای دفعه‌ی بعد هم ذخیره می‌شود.</p>
         </AdminCard>
 
         <AdminCard title="وزن">
@@ -76,6 +76,7 @@ import AdminInput from '../../components/common/AdminInput.vue'
 import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
+import TagPicker from '../../components/common/TagPicker.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import ImageUploader from './components/ImageUploader.vue'
 import VariantEditor from './components/VariantEditor.vue'
@@ -100,7 +101,6 @@ const errors = reactive({ name: '', category: '' })
 const categories = ref([])
 const brands = ref([])
 const colors = ref([])
-const tagsInput = ref('')
 const slugTouched = ref(false)
 
 const form = reactive({
@@ -166,10 +166,7 @@ function validate() {
 }
 
 function buildPayload() {
-  const tags = tagsInput.value
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean)
+  const tags = [...new Set(form.tags.map((t) => t.trim()).filter(Boolean))]
 
   const specs = form.specs.filter((s) => s.key.trim() && s.value.trim())
 
@@ -252,7 +249,6 @@ async function loadProduct() {
   form.tags = data.tags || []
   form.weight = data.weight || 0
   form.status = data.status || 'draft'
-  tagsInput.value = (data.tags || []).join('، ')
   slugTouched.value = true
 }
 

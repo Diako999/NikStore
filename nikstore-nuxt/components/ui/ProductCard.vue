@@ -4,9 +4,12 @@
       <img v-if="imgSrc" :src="imgSrc" :alt="product.name" loading="lazy" class="p-card__img" @error="imgError = true">
       <div v-else class="p-card__fallback" :class="fallbackClass" />
 
+      <!-- Discount tag: top-left corner (inline-end in RTL), only when a discount applies. -->
+      <span v-if="product.discountPercent > 0" class="p-card__discount" :aria-label="`${toPersianDigits(product.discountPercent)} درصد تخفیف`">
+        ٪{{ toPersianDigits(product.discountPercent) }}
+      </span>
       <span v-if="badge" class="p-card__badge">{{ badge }}</span>
       <button
-        v-else
         type="button"
         class="p-card__heart"
         :aria-label="wished ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
@@ -17,7 +20,10 @@
     </div>
     <div class="p-card__info">
       <p class="p-card__name">{{ product.name }}</p>
-      <p class="p-card__price">{{ formatPrice(product.price) }}</p>
+      <div class="p-card__prices">
+        <p class="p-card__price">{{ formatPrice(product.price) }}</p>
+        <s v-if="product.originalPrice" class="p-card__old">{{ formatPrice(product.originalPrice) }}</s>
+      </div>
     </div>
   </NuxtLink>
 </template>
@@ -25,7 +31,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
-import { formatPrice } from '~/utils/format'
+import { formatPrice, toPersianDigits } from '~/utils/format'
 import { useWishlistStore } from '~/stores/wishlist.store'
 
 const props = defineProps({
@@ -97,7 +103,7 @@ const fallbackClass = computed(() => {
 .p-card__heart {
   position: absolute;
   top: 8px;
-  inset-inline-end: 8px;
+  inset-inline-start: 8px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -116,9 +122,10 @@ const fallbackClass = computed(() => {
   color: var(--brand-dark);
 }
 
+/* "جدید" / "پرفروش": bottom corner of the photo, so the top corners stay for the discount and the heart */
 .p-card__badge {
   position: absolute;
-  top: 8px;
+  bottom: 8px;
   inset-inline-start: 8px;
   font-size: 12px;
   font-weight: 800;
@@ -130,6 +137,23 @@ const fallbackClass = computed(() => {
 }
 [data-theme='light'] .p-card__badge {
   background: linear-gradient(135deg, rgba(110, 176, 130, .95), rgba(45, 107, 62, .92));
+}
+
+.p-card__discount {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 1;
+  min-width: 34px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #EF4D55, #C42B36);
+  box-shadow: 0 3px 8px rgba(196, 43, 54, .45);
 }
 
 .p-card__info { padding: 9px 11px 12px; }
@@ -147,6 +171,8 @@ const fallbackClass = computed(() => {
 [data-theme='light'] .p-card__name { color: var(--text-primary); }
 
 /* dark: the brand green (#6EB082) sinks into the glass over the page's green glow, so use gold */
+.p-card__prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.p-card__old { font-size: 11px; font-weight: 500; color: var(--text-disabled); text-decoration: line-through; }
 .p-card__price { font-size: 13px; font-weight: 800; color: #F1C45E; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 [data-theme='light'] .p-card__price { color: var(--brand-dark); text-shadow: none; }
 </style>

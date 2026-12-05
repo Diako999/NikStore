@@ -68,6 +68,7 @@ Standard NestJS feature-module layout. Each module under `src/modules/<name>/` f
 - **Caching**: `RedisModule` (`src/redis/`) + `cache-manager-ioredis-yet`, `REDIS_TTL` env-controlled.
 - **Uploads**: served statically from `UPLOAD_DEST` at `/uploads` (see `main.ts`); `sharp` used for image processing.
 - **Discounts**: `src/discounts/` lives at the top level (not under `modules/`) but follows the same dto/schemas/validators shape — a bulk/time-based discount engine used by the product/order flow. A discount targets `all`, `products`, `categories`, `brands`, `brand_category`, or `selection` (products via `productIds` + categories via `targetIds` + brands via `brandIds` in ONE discount); the admin form picks the type from what was ticked, and matching lives in `discountTargetsProduct()` plus the lookup maps in `product.service.ts`.
+- **Tags**: `modules/tag/` is a saved tag library (admin-only `GET/POST /tags`, `POST /tags/sync` imports tags already used on products/posts, `DELETE /tags/:id`). Products and blog posts still store plain `tags: string[]`; the admin `TagPicker` picks from the library and saves newly typed tags to it.
 - **Response shape**: `ResponseInterceptor` wraps all successful responses as `{ success, data, ... }` — both frontends' `http.service.js` unwrap `response.data.data` automatically, so backend responses should return raw DTOs/entities, not pre-wrapped envelopes.
 - **Rate limiting**: global `ThrottlerGuard` (100 req/60s) applied via `APP_GUARD` in `app.module.ts`.
 

@@ -77,7 +77,10 @@
         <AdminCard title="انتشار">
           <div class="blog-form__fields">
             <AdminSelect v-model="form.status" label="وضعیت" :options="statusOptions" />
-            <AdminInput v-model="tagsText" label="برچسب‌ها" placeholder="مد، پاییزه، تخفیف (با کاما جدا کنید)" />
+            <div class="blog-form__tags">
+              <span class="blog-form__tags-label">برچسب‌ها</span>
+              <TagPicker v-model="tagList" />
+            </div>
           </div>
         </AdminCard>
 
@@ -103,6 +106,7 @@ import DOMPurify from 'dompurify'
 import { applyFormat } from '../../utils/htmlFormat'
 import AdminCard from '../../components/common/AdminCard.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
+import TagPicker from '../../components/common/TagPicker.vue'
 import AdminInput from '../../components/common/AdminInput.vue'
 import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
@@ -134,7 +138,7 @@ const form = ref({
   metaTitle: '',
   metaDescription: '',
 })
-const tagsText = ref('')
+const tagList = ref([])
 
 const errors = ref({})
 const saving = ref(false)
@@ -187,7 +191,7 @@ async function loadPost() {
       metaTitle: data.metaTitle ?? '',
       metaDescription: data.metaDescription ?? '',
     }
-    tagsText.value = (data.tags ?? []).join('، ')
+    tagList.value = [...(data.tags ?? [])]
   } catch (error) {
     loadError.value = error.response?.data?.message || 'دریافت اطلاعات مقاله با خطا مواجه شد'
   }
@@ -228,10 +232,7 @@ async function handleSubmit() {
   saving.value = true
   loadError.value = ''
   try {
-    const tags = tagsText.value
-      .split(/[،,]/)
-      .map((t) => t.trim())
-      .filter(Boolean)
+    const tags = [...new Set(tagList.value.map((t) => t.trim()).filter(Boolean))]
 
     const payload = {
       title: form.value.title,
@@ -306,6 +307,8 @@ onMounted(() => {
   flex-direction: column;
   gap: 20px;
 }
+.blog-form__tags { display: flex; flex-direction: column; gap: 8px; }
+.blog-form__tags-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .blog-form__fields {
   display: flex;
   flex-direction: column;
