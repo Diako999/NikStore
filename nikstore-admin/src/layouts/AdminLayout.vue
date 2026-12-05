@@ -1,6 +1,6 @@
 <template>
   <div class="admin-layout">
-    <AdminSidebar :open="sidebarOpen" />
+    <AdminSidebar :open="sidebarOpen" @navigate="sidebarOpen = false" />
     <div v-if="sidebarOpen" class="admin-layout__scrim" @click="sidebarOpen = false" />
 
     <div class="admin-layout__main">
@@ -35,7 +35,7 @@
 
 <script setup>
 import { computed, ref, watch, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AdminSidebar from '../components/layout/AdminSidebar.vue'
 import ThemeToggle from '../components/common/ThemeToggle.vue'
 import AppIcon from '../components/icons/AppIcon.vue'
@@ -43,7 +43,10 @@ import { useAuthStore } from '../stores/auth.store'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const sidebarOpen = ref(false)
+// Any navigation (menu, back button, a link inside a page) closes the drawer.
+watch(() => route.fullPath, () => { sidebarOpen.value = false })
 
 // Plain `overflow: hidden` on body is not reliable enough on mobile —
 // touch-scroll can still drag the page underneath the open sidebar. Pinning

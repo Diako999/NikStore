@@ -47,6 +47,13 @@ export default defineNuxtConfig({
     '/product/**': { cache: { maxAge: 30, swr: false } },
     '/blog/**': { cache: { maxAge: 30, swr: false } },
     '/pages/**': { cache: { maxAge: 30, swr: false } },
+    // Short, guessable addresses for the standard CMS pages.
+    '/about': { redirect: { to: '/pages/about', statusCode: 301 } },
+    '/about-us': { redirect: { to: '/pages/about', statusCode: 301 } },
+    '/contact': { redirect: { to: '/pages/contact', statusCode: 301 } },
+    '/contact-us': { redirect: { to: '/pages/contact', statusCode: 301 } },
+    '/terms': { redirect: { to: '/pages/terms', statusCode: 301 } },
+    '/privacy': { redirect: { to: '/pages/privacy', statusCode: 301 } },
     '/search': { ssr: false },
     '/auth/**': { ssr: false },
     '/cart': { ssr: false },

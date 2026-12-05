@@ -127,7 +127,7 @@
             v-for="p in related"
             :key="p._id"
             class="product-page__related-item"
-            :product="mapProduct(p)"
+            :product="toCardProduct(p)"
           />
         </div>
       </section>
@@ -140,6 +140,7 @@ import { computed, reactive, ref } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
+import { toCardProduct } from '~/utils/productCard'
 import ProductGallery from '~/components/product-detail/ProductGallery.vue'
 import VariantSelector from '~/components/product-detail/VariantSelector.vue'
 import ReviewList from '~/components/product-detail/ReviewList.vue'
@@ -359,16 +360,6 @@ const wishlistStore = useWishlistStore()
 const wished = computed(() => wishlistStore.isWishlisted(product.value._id))
 
 const tab = ref('desc')
-
-function mapProduct(p) {
-  return {
-    _id: p._id,
-    slug: p.slug,
-    name: p.name,
-    price: p.finalPrice ?? p.minPrice ?? 0,
-    image: p.thumbnail || p.images?.[0] || '',
-  }
-}
 
 useSeoMeta({
   title: () => `${product.value.name} | فروشگاه پوشاک`,

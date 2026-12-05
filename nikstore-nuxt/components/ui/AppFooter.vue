@@ -57,7 +57,20 @@ const contact = computed(() => {
   return out
 })
 
-const footerLinks = computed(() => settings.value.footerLinks?.filter((l) => l.label && l.url) ?? [])
+// Links chosen by the admin in Settings win. With none set, the footer lists the published CMS
+// pages (About, Contact, Terms, Privacy …) so visitors can always reach them.
+const { data: cmsPages } = await useAsyncData(
+  'footer-pages',
+  () => $fetch('/api/v1/pages').catch(() => null),
+  { transform: (r) => (Array.isArray(r?.data) ? r.data : []) },
+)
+const footerLinks = computed(() => {
+  const custom = settings.value.footerLinks?.filter((l) => l.label && l.url) ?? []
+  if (custom.length) return custom
+  return (cmsPages.value ?? [])
+    .filter((p) => p.slug && p.title && (!p.status || p.status === 'published'))
+    .map((p) => ({ label: p.title, url: `/pages/${p.slug}` }))
+})
 
 const SOCIAL_LABELS = {
   instagram: 'اینستاگرام',

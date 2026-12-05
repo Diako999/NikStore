@@ -72,7 +72,7 @@
             v-for="(p, i) in newest"
             :key="p._id || p.slug"
             class="row-scroll__item"
-            :product="mapProduct(p)"
+            :product="toCardProduct(p)"
             :badge="i === 0 ? 'جدید' : null"
           />
         </template>
@@ -110,7 +110,7 @@
           v-for="(p, i) in bestsellers"
           v-else
           :key="p._id || p.slug"
-          :product="mapProduct(p)"
+          :product="toCardProduct(p)"
           :badge="i === 0 ? 'پرفروش' : null"
           :thumb-height="150"
         />
@@ -135,6 +135,24 @@
       </div>
     </section>
 
+    <!-- Latest blog posts — shown once at least one post is published -->
+    <section v-if="posts.length" class="section">
+      <SectionHead title="آخرین مطالب وبلاگ" to="/blog" />
+      <div class="row-scroll">
+        <NuxtLink v-for="post in posts" :key="post._id" :to="`/blog/${post.slug}`" class="blog-card">
+          <div class="blog-card__thumb">
+            <img v-if="post.featuredImage" :src="post.featuredImage" :alt="post.title" loading="lazy">
+            <div v-else class="blog-card__fallback" />
+          </div>
+          <div class="blog-card__body">
+            <h3 class="blog-card__title">{{ post.title }}</h3>
+            <p v-if="post.excerpt" class="blog-card__excerpt">{{ post.excerpt }}</p>
+            <span class="blog-card__date">{{ formatPostDate(post.publishedAt || post.createdAt) }}</span>
+          </div>
+        </NuxtLink>
+      </div>
+    </section>
+
     <!-- Trust strip -->
     <section class="section section--tight">
       <TrustStrip :items="trustItems" />
@@ -154,6 +172,7 @@ import CategoryGrid from '~/components/ui/CategoryGrid.vue'
 import GlassBanner from '~/components/ui/GlassBanner.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
+import { toCardProduct } from '~/utils/productCard'
 import TrustStrip from '~/components/ui/TrustStrip.vue'
 import { toPersianDigits2 } from '~/utils/format'
 import { useWishlistStore } from '~/stores/wishlist.store'
@@ -212,6 +231,16 @@ const { data: brandsRes } = await useAsyncData(
 )
 const brands = computed(() => brandsRes.value ?? [])
 
+// ── Latest blog posts (below the brands) ──
+const { data: postsRes } = await useAsyncData(
+  'home-blog',
+  () => $fetch('/api/v1/blog', { params: { limit: 4 } }).catch(() => null),
+  { transform: (r) => r?.data ?? r },
+)
+const posts = computed(() => postsRes.value?.posts ?? [])
+const postDate = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' })
+const formatPostDate = (v) => (v ? postDate.format(new Date(v)) : '')
+
 // ── Banners — managed in the admin panel (hero + promo) ──
 const { data: bannersRes } = await useAsyncData('home-banners', async () => {
   const [hero, promo] = await Promise.all([
@@ -252,17 +281,6 @@ const { data: bestRes, pending: pendingBest } = await useAsyncData(
 
 const newest = computed(() => newRes.value?.products ?? [])
 const bestsellers = computed(() => bestRes.value?.products ?? [])
-
-function mapProduct(p) {
-  const image = p.thumbnail || p.images?.[0] || ''
-  return {
-    _id: p._id,
-    slug: p.slug,
-    name: p.name,
-    price: p.finalPrice ?? p.minPrice ?? 0,
-    image,
-  }
-}
 
 // ── Flash-sale countdown — client-only demo timer, no persistence ──
 const now = ref(null)
@@ -444,6 +462,34 @@ const trustItems = [
 }
 .row-scroll::-webkit-scrollbar { display: none; }
 .row-scroll__item { flex: 0 0 132px; scroll-snap-align: start; }
+
+.blog-card {
+  flex: 0 0 220px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
+}
+[data-theme='light'] .blog-card { box-shadow: var(--glass-shadow); }
+.blog-card__thumb { height: 120px; background: var(--glass-strong); }
+.blog-card__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.blog-card__fallback { width: 100%; height: 100%; background: radial-gradient(120% 120% at 30% 20%, #A9C9B4 0%, #3D8B52 55%, #0F1A13 100%); }
+.blog-card__body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
+.blog-card__title {
+  font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--text-primary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.blog-card__excerpt {
+  font-size: 11.5px; line-height: 1.7; color: var(--text-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.blog-card__date { font-size: 11px; color: var(--text-disabled); }
 .p-skel { flex: 0 0 132px; height: 200px; border-radius: 18px; background: var(--glass); animation: pulse 1.6s ease-in-out infinite; }
 .p-skel--grid { flex: unset; height: 230px; }
 

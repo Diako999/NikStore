@@ -23,6 +23,7 @@ const routes = [
       { path: 'products/:id/edit', name: 'product-edit', component: () => import('../views/products/ProductFormView.vue') },
       { path: 'categories', name: 'categories', component: () => import('../views/categories/CategoriesView.vue') },
       { path: 'brands', name: 'brands', component: () => import('../views/brands/BrandsView.vue') },
+      { path: 'tags', name: 'tags', component: () => import('../views/tags/TagsView.vue') },
       { path: 'colors', name: 'colors', component: () => import('../views/colors/ColorsView.vue') },
 
       { path: 'orders', name: 'orders', component: () => import('../views/orders/OrdersView.vue') },

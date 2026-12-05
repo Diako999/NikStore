@@ -7,8 +7,7 @@
       <ProductCard
         v-for="p in products"
         :key="p._id || p.slug"
-        :product="mapProduct(p)"
-        :badge="badgeFor(p)"
+        :product="toCardProduct(p)"
         :thumb-height="150"
       />
     </div>
@@ -24,7 +23,7 @@
 <script setup>
 import AppIcon from '~/components/icons/AppIcon.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
-import { toPersianDigits } from '~/utils/format'
+import { toCardProduct } from '~/utils/productCard'
 
 const props = defineProps({
   products: { type: Array, default: () => [] },
@@ -33,20 +32,6 @@ const props = defineProps({
   emptyText: { type: String, default: 'محصولی یافت نشد' },
 })
 
-function mapProduct(p) {
-  return {
-    _id: p._id,
-    slug: p.slug,
-    name: p.name,
-    price: p.finalPrice ?? p.minPrice ?? 0,
-    image: p.thumbnail || p.images?.[0] || '',
-  }
-}
-
-function badgeFor(p) {
-  if (p.discountPercentage > 0) return `٪${toPersianDigits(p.discountPercentage)}`
-  return null
-}
 </script>
 
 <style scoped>

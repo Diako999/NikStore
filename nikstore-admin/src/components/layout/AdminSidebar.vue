@@ -6,7 +6,7 @@
     </RouterLink>
 
     <nav class="admin-sidebar__nav">
-      <RouterLink to="/" class="admin-sidebar__item" :class="{ 'admin-sidebar__item--active': isActive('/') }">
+      <RouterLink to="/" class="admin-sidebar__item" :class="{ 'admin-sidebar__item--active': isActive('/') }" @click="emit('navigate')">
         <AppIcon name="grid" :size="18" />
         <span>داشبورد</span>
       </RouterLink>
@@ -19,6 +19,7 @@
           :to="item.to"
           class="admin-sidebar__item"
           :class="{ 'admin-sidebar__item--active': isActive(item.to) }"
+          @click="emit('navigate')"
         >
           <AppIcon :name="item.icon" :size="18" />
           <span>{{ item.label }}</span>
@@ -37,6 +38,8 @@ import { useTheme } from '../../composables/useTheme'
 defineProps({
   open: { type: Boolean, default: false },
 })
+// Fired when a menu entry is chosen — the layout closes the drawer (also when the entry is the page already open).
+const emit = defineEmits(['navigate'])
 
 const route = useRoute()
 const { mode } = useTheme()
@@ -54,6 +57,7 @@ const groups = [
       { label: 'محصولات', to: '/products', icon: 'box' },
       { label: 'دسته‌بندی‌ها', to: '/categories', icon: 'tag' },
       { label: 'برندها', to: '/brands', icon: 'tag' },
+      { label: 'برچسب‌ها', to: '/tags', icon: 'tag' },
       { label: 'رنگ‌ها', to: '/colors', icon: 'palette' },
     ],
   },

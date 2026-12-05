@@ -13,7 +13,7 @@
         <ProductCard
           v-for="p in products"
           :key="p._id"
-          :product="mapProduct(p)"
+          :product="toCardProduct(p)"
           :thumb-height="150"
         />
       </div>
@@ -36,6 +36,7 @@ import { onMounted, ref, watch } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
+import { toCardProduct } from '~/utils/productCard'
 import { wishlistService } from '~/services/wishlist.service'
 import { productService } from '~/services/product.service'
 import { useAuthStore } from '~/stores/auth.store'
@@ -74,16 +75,6 @@ async function loadWishlist() {
     }
   } finally {
     loading.value = false
-  }
-}
-
-function mapProduct(p) {
-  return {
-    _id: p._id,
-    slug: p.slug,
-    name: p.name,
-    price: p.finalPrice ?? p.minPrice ?? 0,
-    image: p.thumbnail || p.images?.[0] || '',
   }
 }
 
