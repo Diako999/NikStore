@@ -205,6 +205,7 @@ interface MockProductModel {
   >;
   findByIdAndUpdate: jest.Mock<SelectLeanChain<ProductLike>, unknown[]>;
   findByIdAndDelete: jest.Mock<Promise<null>, [string]>;
+  exists: jest.Mock<Promise<unknown>, [unknown?]>;
   countDocuments: jest.Mock<Promise<number>, [unknown?]>;
   create: jest.Mock<Promise<ProductDocLike>, [CreateDocLike]>;
 }
@@ -228,6 +229,7 @@ describe('ProductService', () => {
       >(),
       findByIdAndUpdate: jest.fn<SelectLeanChain<ProductLike>, unknown[]>(),
       findByIdAndDelete: jest.fn<Promise<null>, [string]>(),
+      exists: jest.fn<Promise<unknown>, [unknown?]>().mockResolvedValue(null),
       countDocuments: jest
         .fn<Promise<number>, [unknown?]>()
         .mockResolvedValue(0),
@@ -442,7 +444,7 @@ describe('ProductService', () => {
       await service.remove(prodId);
 
       // Give fire-and-forget microtasks a tick to run
-      await Promise.resolve();
+      await new Promise((r) => setImmediate(r));
 
       expect(mockUploadService.deleteFile).toHaveBeenCalledTimes(2);
       expect(mockUploadService.deleteFile).toHaveBeenCalledWith(
@@ -451,6 +453,49 @@ describe('ProductService', () => {
       expect(mockUploadService.deleteFile).toHaveBeenCalledWith(
         'products/img2.webp',
       );
+    });
+
+    it('keeps an image file that another product (e.g. the original of a copy) still uses', async () => {
+      const images = [
+        '/uploads/products/shared.webp',
+        '/uploads/products/own.webp',
+      ];
+      model.findById.mockReturnValue(removeSelectLean(mockProduct({ images })));
+      model.findByIdAndDelete.mockResolvedValue(null);
+      // "shared.webp" is still referenced by the original product; "own.webp" is not.
+      model.exists.mockImplementation((q?: unknown) =>
+        Promise.resolve(
+          JSON.stringify(q).includes('shared.webp') ? { _id: 'other' } : null,
+        ),
+      );
+
+      await service.remove(prodId);
+      await new Promise((r) => setImmediate(r));
+
+      expect(mockUploadService.deleteFile).toHaveBeenCalledTimes(1);
+      expect(mockUploadService.deleteFile).toHaveBeenCalledWith(
+        'products/own.webp',
+      );
+      expect(mockUploadService.deleteFile).not.toHaveBeenCalledWith(
+        'products/shared.webp',
+      );
+    });
+
+    it('also protects the thumbnail and variant images from deletion when shared', async () => {
+      model.findById.mockReturnValue(
+        selectLean({
+          images: [],
+          thumbnail: '/uploads/products/thumb.webp',
+          variants: [{ images: ['/uploads/products/v.webp'] }],
+        }) as never,
+      );
+      model.findByIdAndDelete.mockResolvedValue(null);
+      model.exists.mockResolvedValue({ _id: 'other' });
+
+      await service.remove(prodId);
+      await new Promise((r) => setImmediate(r));
+
+      expect(mockUploadService.deleteFile).not.toHaveBeenCalled();
     });
 
     it('skips deleteFile when product has no images', async () => {

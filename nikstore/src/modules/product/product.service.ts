@@ -834,8 +834,12 @@ export class ProductService {
 
     const product = await this.productModel
       .findById(id)
-      .select('images')
-      .lean<{ images?: string[] }>();
+      .select('images thumbnail variants.images')
+      .lean<{
+        images?: string[];
+        thumbnail?: string;
+        variants?: { images?: string[] }[];
+      }>();
 
     if (!product) throw new NotFoundException('محصول یافت نشد');
 
@@ -849,9 +853,31 @@ export class ProductService {
       }),
     );
 
-    const keys = (product.images ?? [])
-      .map((url) => this.extractStorageKey(url))
-      .filter((k): k is string => !!k);
+    // A copied product SHARES its image files with the original, so a file may only be deleted from
+    // storage when no remaining product still uses it (deleting a copy used to wipe the original's photos).
+    const urls = [
+      ...new Set(
+        [
+          ...(product.images ?? []),
+          product.thumbnail,
+          ...(product.variants ?? []).flatMap((v) => v.images ?? []),
+        ].filter((u): u is string => !!u),
+      ),
+    ];
+    const keys: string[] = [];
+    for (const url of urls) {
+      const key = this.extractStorageKey(url);
+      if (!key) continue;
+      const stillUsed = await this.productModel.exists({
+        $or: [{ images: url }, { thumbnail: url }, { 'variants.images': url }],
+      });
+      if (stillUsed)
+        this.logger.log('Keeping image still used by another product', {
+          productId: id,
+          key,
+        });
+      else keys.push(key);
+    }
 
     if (keys.length) {
       this.logger.log('Deleting product images from storage', {
