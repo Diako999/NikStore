@@ -8,7 +8,7 @@ export const productService = {
   create: (payload) => http.post('/products', payload),
   update: (id, payload) => http.patch(`/products/${id}`, payload),
   remove: (id) => http.delete(`/products/${id}`),
-  duplicate: (id) => http.post(`/products/${id}/duplicate`),
+  duplicate: (id, body = {}) => http.post(`/products/${id}/duplicate`, body),
   bulkDiscount: (payload) => http.patch('/products/bulk-discount', payload),
   addVariant: (id, payload) => http.post(`/products/${id}/variants`, payload),
   updateVariant: (id, variantId, payload) => http.patch(`/products/${id}/variants/${variantId}`, payload),

@@ -1060,6 +1060,55 @@ describe('ProductService', () => {
       expect(createArg.variants[0].sku).toBe('');
     });
 
+    const setupDup = (
+      name: string,
+      variants: ReturnType<typeof mockVariant>[],
+    ) => {
+      const src = mockProduct({ slug: 'coat', name, variants });
+      model.findById.mockReturnValue(lean<ProductDocLike | null>(src));
+      model.findOne.mockReturnValue(lean<SlugCheckResult>(null));
+      model.create.mockResolvedValue({
+        ...src,
+        _id: new Types.ObjectId(),
+        toObject: () => src,
+      });
+    };
+
+    it('keeps stock by default', async () => {
+      setupDup('کت', [mockVariant({ stock: 7, price: 100 })]);
+      await service.duplicate(prodId);
+      const arg = model.create.mock.calls[0][0];
+      expect(arg.variants[0].stock).toBe(7);
+      expect(arg.name).toBe('کت (کپی)');
+    });
+
+    it('resetStock starts every variant at 0 and fixes the stock total', async () => {
+      setupDup('کت', [
+        mockVariant({ stock: 7, price: 100 }),
+        mockVariant({ stock: 3, price: 200 }),
+      ]);
+      await service.duplicate(prodId, { resetStock: true });
+      const arg = model.create.mock.calls[0][0];
+      expect(arg.variants.map((v: { stock: number }) => v.stock)).toEqual([
+        0, 0,
+      ]);
+      expect(arg.totalStock).toBe(0);
+      expect(arg.minPrice).toBe(100);
+      expect(arg.maxPrice).toBe(200);
+    });
+
+    it('a copy of a copy is numbered instead of stacking "(کپی) (کپی)"', async () => {
+      setupDup('کت (کپی)', [mockVariant()]);
+      await service.duplicate(prodId);
+      expect(model.create.mock.calls[0][0].name).toBe('کت (کپی ۲)');
+    });
+
+    it('numbers keep counting: (کپی ۲) → (کپی ۳)', async () => {
+      setupDup('کت (کپی ۲)', [mockVariant()]);
+      await service.duplicate(prodId);
+      expect(model.create.mock.calls[0][0].name).toBe('کت (کپی ۳)');
+    });
+
     it('throws NotFoundException for unknown id', async () => {
       model.findById.mockReturnValue(lean<ProductDocLike | null>(null));
       await expect(service.duplicate(prodId)).rejects.toThrow(

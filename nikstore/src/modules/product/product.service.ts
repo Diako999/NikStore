@@ -694,7 +694,20 @@ export class ProductService {
     }
   }
 
-  async duplicate(id: string): Promise<ProductDocument> {
+  /** "X" → "X (کپی)", "X (کپی)" → "X (کپی ۲)", "X (کپی ۲)" → "X (کپی ۳)" — copies of copies don't stack. */
+  private copyName(name: string): string {
+    const m = /^(.*?)\s*\(کپی(?:\s*([0-9۰-۹]+))?\)\s*$/.exec(name);
+    if (!m) return `${name} (کپی)`;
+    const toLatin = (s: string) =>
+      s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const n = m[2] ? parseInt(toLatin(m[2]), 10) + 1 : 2;
+    return `${m[1]} (کپی ${n.toLocaleString('fa-IR')})`;
+  }
+
+  async duplicate(
+    id: string,
+    opts: { resetStock?: boolean } = {},
+  ): Promise<ProductDocument> {
     if (!Types.ObjectId.isValid(id))
       throw new BadRequestException('شناسه معتبر نیست');
 
@@ -718,15 +731,21 @@ export class ProductService {
     const variants = (rest.variants ?? []).map((v) => {
       const { _id: _vid, ...vRest } = v;
       void _vid;
-      return { ...vRest, sku: '' };
+      return {
+        ...vRest,
+        sku: '',
+        ...(opts.resetStock ? { stock: 0 } : {}),
+      };
     });
 
     const doc = {
       ...rest,
       slug: baseSlug,
-      name: `${rest.name} (کپی)`,
+      name: this.copyName(rest.name),
       status: 'draft',
       variants,
+      // stock is part of the denormalized totals, so keep them in step when it was zeroed
+      ...(opts.resetStock ? this.calcDenormalized(variants) : {}),
       viewCount: 0,
       soldCount: 0,
       avgRating: 0,

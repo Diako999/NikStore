@@ -42,8 +42,9 @@
             <button type="button" class="products-view__icon-btn" title="ویرایش" @click="router.push(`/products/${row._id}/edit`)">
               <AppIcon name="edit" :size="16" />
             </button>
-            <button type="button" class="products-view__icon-btn" title="کپی" @click="handleDuplicate(row)">
-              <AppIcon name="copy" :size="16" />
+            <button type="button" class="products-view__copy-btn" title="ساخت کپی از این محصول" @click="openDuplicate(row)">
+              <AppIcon name="copy" :size="15" />
+              <span>کپی</span>
             </button>
             <button type="button" class="products-view__icon-btn products-view__icon-btn--danger" title="حذف" @click="confirmRemove(row)">
               <AppIcon name="trash" :size="16" />
@@ -54,6 +55,23 @@
     </AdminCard>
 
     <AdminPagination v-model:page="page" :page-size="limit" :total="total" @update:page="load" />
+
+    <AdminModal v-model="dupOpen" title="ساخت کپی از محصول" width="440px">
+      <div class="products-view__dup">
+        <p class="products-view__dup-text">
+          یک نسخه‌ی پیش‌نویس از «{{ dupProduct?.name }}» ساخته می‌شود (با همان تصاویر، دسته‌بندی، برچسب‌ها، مشخصات و قیمت‌ها)
+          و صفحه‌ی ویرایش آن باز می‌شود تا تغییرات را وارد کنید. محصول تا زمانی که منتشر نکنید در فروشگاه دیده نمی‌شود.
+        </p>
+        <label class="products-view__dup-check">
+          <input v-model="dupResetStock" type="checkbox">
+          موجودی همه‌ی تنوع‌ها صفر شود (بعداً موجودی واقعی را وارد می‌کنم)
+        </label>
+        <div class="products-view__dup-actions">
+          <AdminButton :loading="duplicating" @click="handleDuplicate">ساخت کپی و ویرایش</AdminButton>
+          <AdminButton variant="secondary" :disabled="duplicating" @click="dupOpen = false">انصراف</AdminButton>
+        </div>
+      </div>
+    </AdminModal>
 
     <AdminConfirm
       v-model="confirmOpen"
@@ -75,6 +93,7 @@ import AdminBadge from '../../components/common/AdminBadge.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import AdminConfirm from '../../components/common/AdminConfirm.vue'
+import AdminModal from '../../components/common/AdminModal.vue'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import ProductFilters from './components/ProductFilters.vue'
 import { productService } from '../../services/product.service'
@@ -91,7 +110,7 @@ const columns = [
   { key: 'price', label: 'قیمت' },
   { key: 'totalStock', label: 'موجودی' },
   { key: 'status', label: 'وضعیت' },
-  { key: 'actions', label: '', width: '120px', align: 'end' },
+  { key: 'actions', label: '', width: '190px', align: 'end' },
 ]
 
 const products = ref([])
@@ -105,6 +124,11 @@ const filters = ref({ search: '', category: '', status: '' })
 const confirmOpen = ref(false)
 const pendingProduct = ref(null)
 const removing = ref(false)
+
+const dupOpen = ref(false)
+const dupProduct = ref(null)
+const dupResetStock = ref(true)
+const duplicating = ref(false)
 
 function statusLabel(status) {
   return { active: 'در حال فروش', draft: 'پیش‌نویس', inactive: 'غیرفعال' }[status] || status
@@ -142,13 +166,26 @@ async function loadCategories() {
   }
 }
 
-async function handleDuplicate(row) {
+function openDuplicate(row) {
+  dupProduct.value = row
+  dupResetStock.value = true
+  dupOpen.value = true
+}
+
+async function handleDuplicate() {
+  // One click = one copy: ignore further clicks while the request is running.
+  if (!dupProduct.value || duplicating.value) return
+  duplicating.value = true
   try {
-    await productService.duplicate(row._id)
-    toast.success('نسخه‌ای از محصول ساخته شد (پیش‌نویس)')
-    await load()
+    const { data } = await productService.duplicate(dupProduct.value._id, { resetStock: dupResetStock.value })
+    dupOpen.value = false
+    toast.success('کپی ساخته شد (پیش‌نویس)؛ تغییرات لازم را وارد کنید')
+    if (data?._id) await router.push(`/products/${data._id}/edit`)
+    else await load()
   } catch {
-    // reported by the global error toast — the table stays as-is
+    // The reason is shown by the global error toast; the dialog stays open so nothing is lost.
+  } finally {
+    duplicating.value = false
   }
 }
 
@@ -250,6 +287,27 @@ onMounted(() => {
   background: var(--glass);
   color: var(--text-primary);
 }
+.products-view__copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--brand);
+  background: transparent;
+  border: 1px solid var(--brand);
+  cursor: pointer;
+}
+.products-view__copy-btn:hover { background: var(--brand); color: #fff; }
+.products-view__dup { display: flex; flex-direction: column; gap: 14px; }
+.products-view__dup-text { font-size: 13px; line-height: 1.9; color: var(--text-secondary); }
+.products-view__dup-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.7; color: var(--text-primary); cursor: pointer; }
+.products-view__dup-check input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--brand); }
+.products-view__dup-actions { display: flex; gap: 10px; }
 .products-view__icon-btn--danger:hover {
   color: #D9534F;
   border-color: #D9534F;
