@@ -210,8 +210,8 @@ onMounted(load)
 .order-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .order-detail__title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
 .order-detail__error { padding: 12px 16px; border-radius: 12px; background: rgba(214, 87, 87, .12); color: #d65757; font-size: 13px; }
-.order-detail__grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
-@media (max-width: 960px) { .order-detail__grid { grid-template-columns: 1fr; } }
+.order-detail__grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+@media (max-width: 960px) { .order-detail__grid { grid-template-columns: minmax(0, 1fr); } }
 .order-detail__main, .order-detail__side { display: flex; flex-direction: column; gap: 16px; }
 .order-detail__item-cell { display: flex; align-items: center; gap: 10px; }
 .order-detail__item-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--glass); }

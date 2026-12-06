@@ -37,6 +37,46 @@
           <VariantEditor v-model="form.variants" :colors="colors" />
         </AdminCard>
 
+        <AdminCard title="تخفیف این محصول">
+          <label class="product-form__check">
+            <input v-model="discount.enabled" type="checkbox">
+            روی این محصول تخفیف اعمال شود
+          </label>
+          <template v-if="discount.enabled">
+            <div class="product-form__tabs" role="tablist" aria-label="نوع تخفیف">
+              <button
+                v-for="t in discountTypes"
+                :key="t.value"
+                type="button"
+                role="tab"
+                class="product-form__tab"
+                :class="{ 'is-on': discount.discountType === t.value }"
+                :aria-selected="discount.discountType === t.value"
+                @click="discount.discountType = t.value"
+              >{{ t.label }}</button>
+            </div>
+            <AdminInput
+              v-model.number="discount.value"
+              type="number"
+              :label="discount.discountType === 'percentage' ? 'درصد تخفیف (۱ تا ۱۰۰)' : 'مبلغ تخفیف (تومان)'"
+            />
+            <p v-if="discountPreview" class="product-form__hint product-form__preview">
+              مثال: ارزان‌ترین ترکیب این محصول {{ formatPrice(discountPreview.original) }}
+              ← بعد از تخفیف <strong>{{ formatPrice(discountPreview.final) }}</strong>
+            </p>
+            <div class="product-form__row">
+              <AdminInput v-model="discount.startDate" type="date" label="تاریخ شروع (اختیاری)" />
+              <AdminInput v-model="discount.endDate" type="date" label="تاریخ پایان (اختیاری)" />
+            </div>
+            <p class="product-form__hint">
+              تخفیف روی همه‌ی ترکیب‌های این محصول اعمال می‌شود. تاریخ‌ها را می‌توانید خالی بگذارید؛ تخفیف تا پایان روزِ «تاریخ پایان» برقرار است.
+              تخفیف‌های عمومی (دسته‌بندی، برند، همه‌ی محصولات) جدا از این در بخش «تخفیف‌ها» تنظیم می‌شوند و بهترین تخفیف برای مشتری اعمال می‌شود.
+            </p>
+          </template>
+          <p v-else class="product-form__hint">برای ثبت تخفیف مخصوص همین محصول، تیک بالا را بزنید.</p>
+          <p v-if="discountError" class="product-form__error">{{ discountError }}</p>
+        </AdminCard>
+
         <AdminCard title="مشخصات فنی">
           <div v-for="(spec, index) in form.specs" :key="index" class="product-form__spec-row">
             <AdminInput placeholder="ویژگی (مثلاً جنس)" v-model="spec.key" />
@@ -78,6 +118,11 @@ import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import TagPicker from '../../components/common/TagPicker.vue'
 import { splitTagList } from '../../utils/tags'
+import {
+  buildProductDiscountPayload, discountPreview as previewOf, emptyProductDiscount, lowestVariantPrice,
+  productDiscountFromRow, validateProductDiscount,
+} from '../../utils/discountForm'
+import { formatPrice } from '../../utils/format'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import ImageUploader from './components/ImageUploader.vue'
 import VariantEditor from './components/VariantEditor.vue'
@@ -103,6 +148,18 @@ const categories = ref([])
 const brands = ref([])
 const colors = ref([])
 const slugTouched = ref(false)
+
+// The product's own discount (saved separately from the product, right after it).
+const discount = reactive(emptyProductDiscount())
+const hadDiscount = ref(false)
+const discountError = ref('')
+const discountTypes = [
+  { label: 'درصدی', value: 'percentage' },
+  { label: 'مبلغ ثابت', value: 'fixed' },
+]
+const discountPreview = computed(() =>
+  discount.enabled ? previewOf(discount, lowestVariantPrice(form.variants)) : null,
+)
 
 const form = reactive({
   name: '',
@@ -163,7 +220,8 @@ watch(() => form.category, (v) => { if (v) errors.category = '' })
 function validate() {
   errors.name = form.name.trim() ? '' : 'نام محصول الزامی است'
   errors.category = form.category ? '' : 'انتخاب دسته‌بندی الزامی است'
-  return !errors.name && !errors.category
+  discountError.value = validateProductDiscount(discount)[0] || ''
+  return !errors.name && !errors.category && !discountError.value
 }
 
 function buildPayload() {
@@ -203,24 +261,47 @@ function buildPayload() {
   }
 }
 
+async function saveOwnDiscount(id) {
+  if (discount.enabled) {
+    await productService.setDiscount(id, buildProductDiscountPayload(discount))
+    hadDiscount.value = true
+  } else if (hadDiscount.value) {
+    await productService.removeDiscount(id)
+    hadDiscount.value = false
+  }
+}
+
 async function handleSubmit() {
   if (!validate()) return
   saving.value = true
   loadError.value = ''
+  let savedId = productId.value
   try {
     const payload = buildPayload()
     if (isEdit.value) {
       await productService.update(productId.value, payload)
     } else {
-      await productService.create(payload)
+      const { data } = await productService.create(payload)
+      savedId = data?._id
     }
-    toast.success(isEdit.value ? 'محصول ذخیره شد' : 'محصول ایجاد شد؛ تا کمتر از یک دقیقه دیگر در سایت دیده می‌شود')
-    router.push('/products')
   } catch (err) {
     loadError.value = errorMessage(err)
-  } finally {
     saving.value = false
+    return
   }
+
+  // The product is saved; now its own discount. A failure here must not look like the product was lost.
+  try {
+    if (savedId) await saveOwnDiscount(savedId)
+  } catch (err) {
+    toast.error(`محصول ذخیره شد، اما تخفیف ذخیره نشد: ${errorMessage(err)}`)
+    saving.value = false
+    if (!isEdit.value && savedId) router.replace(`/products/${savedId}/edit`)
+    return
+  }
+  toast.success(isEdit.value ? 'محصول ذخیره شد' : 'محصول ایجاد شد؛ تا کمتر از یک دقیقه دیگر در سایت دیده می‌شود')
+  saving.value = false
+  router.push('/products')
 }
 
 async function loadLookups() {
@@ -251,6 +332,13 @@ async function loadProduct() {
   form.weight = data.weight || 0
   form.status = data.status || 'draft'
   slugTouched.value = true
+  try {
+    const { data: own } = await productService.getDiscount(productId.value, { silent: true })
+    hadDiscount.value = !!own
+    Object.assign(discount, productDiscountFromRow(own))
+  } catch {
+    // no discount info — the card simply starts switched off
+  }
 }
 
 onMounted(async () => {
@@ -287,7 +375,7 @@ onMounted(async () => {
 }
 .product-form__error {
   font-size: 13px;
-  color: #D9534F;
+  color: var(--danger-text);
   background: rgba(217, 83, 79, .12);
   border: 1px solid rgba(217, 83, 79, .3);
   border-radius: 10px;
@@ -300,13 +388,13 @@ onMounted(async () => {
 }
 .product-form__grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
 @media (max-width: 1180px) {
   .product-form__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .product-form__main,
@@ -317,25 +405,25 @@ onMounted(async () => {
 }
 .product-form__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
   margin-bottom: 14px;
 }
 @media (max-width: 640px) {
   .product-form__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .product-form__spec-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 100px 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px 32px;
   gap: 10px;
   align-items: center;
   margin-bottom: 10px;
 }
 @media (max-width: 640px) {
   .product-form__spec-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .product-form__spec-remove {
@@ -351,11 +439,17 @@ onMounted(async () => {
   cursor: pointer;
 }
 .product-form__spec-remove:hover {
-  color: #D9534F;
+  color: var(--danger-text);
 }
 .product-form__hint {
   margin-top: 8px;
   font-size: 11.5px;
   color: var(--text-secondary);
 }
+.product-form__check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.product-form__check input { width: 17px; height: 17px; accent-color: var(--brand-dark); }
+.product-form__tabs { display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-border); }
+.product-form__tab { flex: 1; padding: 9px 10px; border-radius: 9px; border: 0; font-size: 13px; font-weight: 600; font-family: inherit; color: var(--text-secondary); background: none; cursor: pointer; }
+.product-form__tab.is-on { color: #fff; background: var(--brand-dark); }
+.product-form__preview strong { color: var(--brand-text); }
 </style>

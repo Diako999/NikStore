@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildDiscountPayload, discountPreview, emptyDiscountForm, endOfDayISO, formFromDiscount,
+  buildDiscountPayload, buildProductDiscountPayload, discountPreview, emptyProductDiscount, lowestVariantPrice, productDiscountFromRow, validateProductDiscount, emptyDiscountForm, endOfDayISO, formFromDiscount,
   startOfDayISO, targetSummary, targetTypeOf, toLocalDateInput, validateDiscountForm,
 } from './discountForm'
 
@@ -112,5 +112,36 @@ describe('discountPreview', () => {
   })
   it('is null until a value is entered', () => {
     expect(discountPreview({ discountType: 'percentage', value: null })).toBeNull()
+  })
+})
+
+describe("a product's own discount card", () => {
+  it('a switched-off card is always valid and carries nothing', () => {
+    expect(validateProductDiscount(emptyProductDiscount())).toEqual([])
+    expect(validateProductDiscount({ ...emptyProductDiscount(), value: 999 })).toEqual([])
+  })
+  it('a switched-on card needs a value, a percentage within 100 and dates in order', () => {
+    const on = { ...emptyProductDiscount(), enabled: true }
+    expect(validateProductDiscount(on)[0]).toMatch(/مقدار/)
+    expect(validateProductDiscount({ ...on, value: 150 })[0]).toMatch(/۱۰۰/)
+    expect(validateProductDiscount({ ...on, discountType: 'fixed', value: 150000 })).toEqual([])
+    expect(validateProductDiscount({ ...on, value: 10, startDate: '2026-12-10', endDate: '2026-12-01' })[0]).toMatch(/تاریخ/)
+    expect(validateProductDiscount({ ...on, value: 10, startDate: '2026-12-10' })).toEqual([])
+  })
+  it('builds the API body, with the end date running to the end of its day', () => {
+    const p = buildProductDiscountPayload({ enabled: true, discountType: 'percentage', value: '15', startDate: '2026-12-01', endDate: '2026-12-05' })
+    expect(p).toMatchObject({ discountType: 'percentage', value: 15, isActive: true })
+    expect(new Date(p.startDate).getHours()).toBe(0)
+    expect(new Date(p.endDate).getHours()).toBe(23)
+    expect(buildProductDiscountPayload({ ...emptyProductDiscount(), enabled: true, value: 5 })).not.toHaveProperty('startDate')
+  })
+  it('restores the card from a saved discount (and is off when there is none or it is inactive)', () => {
+    expect(productDiscountFromRow(null).enabled).toBe(false)
+    expect(productDiscountFromRow({ discountType: 'fixed', value: 5000, isActive: true })).toMatchObject({ enabled: true, discountType: 'fixed', value: 5000 })
+    expect(productDiscountFromRow({ discountType: 'fixed', value: 5000, isActive: false }).enabled).toBe(false)
+  })
+  it('the example uses the cheapest active variant', () => {
+    expect(lowestVariantPrice([{ price: 300 }, { price: 200 }, { price: 100, isActive: false }])).toBe(200)
+    expect(lowestVariantPrice([])).toBe(0)
   })
 })

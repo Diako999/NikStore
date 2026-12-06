@@ -297,12 +297,12 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 600;
   font-family: inherit;
-  color: var(--brand);
+  color: var(--brand-text);
   background: transparent;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-text);
   cursor: pointer;
 }
-.products-view__copy-btn:hover { background: var(--brand); color: #fff; }
+.products-view__copy-btn:hover { background: var(--brand-dark); color: #fff; }
 .products-view__dup { display: flex; flex-direction: column; gap: 14px; }
 .products-view__dup-text { font-size: 13px; line-height: 1.9; color: var(--text-secondary); }
 .products-view__dup-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.7; color: var(--text-primary); cursor: pointer; }

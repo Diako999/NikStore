@@ -33,6 +33,9 @@ const mockDiscountsService = {
   }),
   getActiveDiscounts: jest.fn().mockResolvedValue([]),
   invalidateCache: jest.fn(),
+  findOwnedByProduct: jest.fn().mockResolvedValue(null),
+  upsertOwnedByProduct: jest.fn(),
+  removeOwnedByProduct: jest.fn().mockResolvedValue(undefined),
 };
 
 const catId = new Types.ObjectId().toString();
@@ -350,6 +353,53 @@ describe('ProductService', () => {
       await service.removeVariant(prodId, varId.toString());
       expect(prod.variants.length).toBe(0);
       expect(prod.totalStock).toBe(0);
+    });
+  });
+
+  describe("the product's own discount", () => {
+    const dto = { discountType: 'percentage', value: 15 } as never;
+
+    it('setOwnDiscount names the discount after the product and passes it on', async () => {
+      model.findById.mockReturnValue(selectLean({ name: 'کت' }) as never);
+      mockDiscountsService.upsertOwnedByProduct.mockResolvedValue({
+        _id: 'd1',
+      });
+      await service.setOwnDiscount(prodId, dto);
+      expect(mockDiscountsService.upsertOwnedByProduct).toHaveBeenCalledWith(
+        prodId,
+        'کت',
+        dto,
+      );
+    });
+
+    it('setOwnDiscount on an unknown product is a 404 and saves nothing', async () => {
+      model.findById.mockReturnValue(selectLean(null));
+      await expect(service.setOwnDiscount(prodId, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockDiscountsService.upsertOwnedByProduct).not.toHaveBeenCalled();
+    });
+
+    it('rejects a malformed id', async () => {
+      await expect(service.getOwnDiscount('nope')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('removeOwnDiscount delegates', async () => {
+      await service.removeOwnDiscount(prodId);
+      expect(mockDiscountsService.removeOwnedByProduct).toHaveBeenCalledWith(
+        prodId,
+      );
+    });
+
+    it('deleting the product also deletes its own discount', async () => {
+      model.findById.mockReturnValue(selectLean({ images: [] }) as never);
+      model.findByIdAndDelete.mockResolvedValue(null);
+      await service.remove(prodId);
+      expect(mockDiscountsService.removeOwnedByProduct).toHaveBeenCalledWith(
+        prodId,
+      );
     });
   });
 

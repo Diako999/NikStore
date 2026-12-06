@@ -171,9 +171,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 .tp__label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .tp__hint { font-size: 12px; color: var(--text-secondary); }
 .tp__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tp__count { font-weight: 400; color: var(--brand); }
+.tp__count { font-weight: 400; color: var(--brand-text); }
 .tp__links { display: flex; gap: 12px; }
-.tp__link { background: none; border: 0; padding: 0; font-size: 12px; font-family: inherit; color: var(--brand); cursor: pointer; }
+.tp__link { background: none; border: 0; padding: 0; font-size: 12px; font-family: inherit; color: var(--brand-text); cursor: pointer; }
 .tp__link:hover { text-decoration: underline; }
 .tp__search {
   padding: 10px 12px; border-radius: 12px; font-size: 13px; font-family: inherit;

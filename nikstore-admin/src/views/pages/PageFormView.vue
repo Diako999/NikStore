@@ -141,8 +141,8 @@ onMounted(loadPage)
 .page-form__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-form__title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
 .page-form__error { padding: 12px 16px; border-radius: 12px; background: rgba(214, 87, 87, .12); color: #d65757; font-size: 13px; }
-.page-form__grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
-@media (max-width: 960px) { .page-form__grid { grid-template-columns: 1fr; } }
+.page-form__grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+@media (max-width: 960px) { .page-form__grid { grid-template-columns: minmax(0, 1fr); } }
 .page-form__main, .page-form__side { display: flex; flex-direction: column; gap: 16px; }
 .page-form__fields { display: flex; flex-direction: column; gap: 14px; }
 .page-form__content-head { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }

@@ -139,7 +139,7 @@ onMounted(async () => {
 
 .dashboard__error {
   font-size: 13px;
-  color: #D9534F;
+  color: var(--danger-text);
   background: rgba(217, 83, 79, .12);
   border: 1px solid rgba(217, 83, 79, .3);
   border-radius: 10px;
@@ -148,12 +148,12 @@ onMounted(async () => {
 
 .dashboard__stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 @media (max-width: 1023px) {
   .dashboard__stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -174,17 +174,17 @@ onMounted(async () => {
   color: var(--text-primary);
 }
 .stat-card--warning .stat-card__value {
-  color: #D9534F;
+  color: var(--danger-text);
 }
 
 .dashboard__panels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
 @media (max-width: 1023px) {
   .dashboard__panels {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -183,7 +183,7 @@ onMounted(load)
 .orders-view__error {
   margin: 16px 20px 0;
   font-size: 13px;
-  color: #D9534F;
+  color: var(--danger-text);
   background: rgba(217, 83, 79, .12);
   border: 1px solid rgba(217, 83, 79, .3);
   border-radius: 10px;

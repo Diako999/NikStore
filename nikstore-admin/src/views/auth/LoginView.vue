@@ -93,7 +93,7 @@ async function handleSubmit() {
 
 .login-card__error {
   font-size: 12.5px;
-  color: #D9534F;
+  color: var(--danger-text);
   background: rgba(217, 83, 79, .12);
   border: 1px solid rgba(217, 83, 79, .3);
   border-radius: 10px;

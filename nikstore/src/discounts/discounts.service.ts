@@ -15,6 +15,7 @@ import {
   DiscountUsage,
   DiscountUsageDocument,
 } from './schemas/discount-usage.schema';
+import { ProductDiscountDto } from './dto/product-discount.dto';
 import { CreateDiscountDto } from './dto/create-discount.dto';
 import { UpdateDiscountDto } from './dto/update-discount.dto';
 import { AppLoggerService } from '../common/logger/app-logger.service';
@@ -311,6 +312,80 @@ export class DiscountsService {
     await this.invalidateCache();
     this.logger.log('Discount updated', { id });
     return updated;
+  }
+
+  // ── A product's own discount (edited from the product form) ───
+
+  /** The discount owned by this product, or null. */
+  async findOwnedByProduct(
+    productId: string,
+  ): Promise<DiscountDocument | null> {
+    this.assertId(productId);
+    return this.discountModel
+      .findOne({ ownerProductId: new Types.ObjectId(productId) })
+      .select('-__v')
+      .lean<DiscountDocument>();
+  }
+
+  /** Creates or updates the product's single own discount. Silent: no customer notification. */
+  async upsertOwnedByProduct(
+    productId: string,
+    productName: string,
+    dto: ProductDiscountDto,
+  ): Promise<DiscountDocument> {
+    this.assertId(productId);
+    this.assertValueRules(dto.discountType, dto.value);
+    if (
+      dto.startDate &&
+      dto.endDate &&
+      new Date(dto.startDate) >= new Date(dto.endDate)
+    )
+      throw new BadRequestException('تاریخ پایان باید بعد از تاریخ شروع باشد');
+
+    const oid = new Types.ObjectId(productId);
+    const data = {
+      title: `تخفیف ${productName}`.slice(0, 200),
+      discountType: dto.discountType,
+      value: dto.value,
+      maxDiscountAmount: null,
+      startDate: dto.startDate ? new Date(dto.startDate) : null,
+      endDate: dto.endDate ? new Date(dto.endDate) : null,
+      isActive: dto.isActive ?? true,
+      targetType: 'products' as const,
+      targetIds: [oid],
+      productIds: [] as Types.ObjectId[],
+      brandIds: [] as Types.ObjectId[],
+      ownerProductId: oid,
+      code: null,
+      kind: null,
+    };
+
+    const existing = await this.discountModel
+      .findOne({ ownerProductId: oid })
+      .select('_id')
+      .lean<{ _id: Types.ObjectId }>();
+    const saved = existing
+      ? await this.discountModel
+          .findByIdAndUpdate(
+            existing._id,
+            { $set: data },
+            { new: true, runValidators: true },
+          )
+          .select('-__v')
+          .lean<DiscountDocument>()
+      : (await this.discountModel.create(data)).toObject();
+    await this.invalidateCache();
+    this.logger.log('Product discount saved', { productId });
+    return saved as DiscountDocument;
+  }
+
+  /** Removes the product's own discount (also used when the product is deleted). */
+  async removeOwnedByProduct(productId: string): Promise<void> {
+    this.assertId(productId);
+    const res = await this.discountModel.deleteMany({
+      ownerProductId: new Types.ObjectId(productId),
+    });
+    if (res.deletedCount) await this.invalidateCache();
   }
 
   /**

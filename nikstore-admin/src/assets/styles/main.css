@@ -86,3 +86,8 @@ input[type='file']::file-selector-button {
 input[type='file']::file-selector-button:hover { background: var(--glass-strong); }
 input[type='file']:disabled { opacity: .6; }
 input[type='file']:disabled::file-selector-button { cursor: not-allowed; }
+
+/* Responsive safety net: form controls and page children may shrink below their natural width, so one
+   wide control can never push a whole page past the screen edge (the layout clips what overflows). */
+input, select, textarea { min-width: 0; max-width: 100%; }
+.admin-layout__content > * { min-width: 0; }

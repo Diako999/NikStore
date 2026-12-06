@@ -172,7 +172,14 @@ const fallbackClass = computed(() => {
 
 /* dark: the brand green (#6EB082) sinks into the glass over the page's green glow, so use gold */
 .p-card__prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.p-card__old { font-size: 11px; font-weight: 500; color: var(--text-disabled); text-decoration: line-through; }
+.p-card__old {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: #EF4D55;
+}
 .p-card__price { font-size: 13px; font-weight: 800; color: #F1C45E; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 [data-theme='light'] .p-card__price { color: var(--brand-dark); text-shadow: none; }
 </style>

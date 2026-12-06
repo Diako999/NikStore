@@ -409,7 +409,14 @@ useSeoMeta({
 .product-page__rating span { color: var(--text-secondary); margin-inline-start: 4px; }
 
 .product-page__price-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
-.product-page__compare { font-size: 12.5px; text-decoration: line-through; color: var(--text-disabled); }
+.product-page__compare {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: #EF4D55;
+}
 .product-page__price { font-size: 19px; font-weight: 800; color: var(--text-primary); }
 .product-page__discount {
   font-size: 12px;

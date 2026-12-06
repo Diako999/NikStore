@@ -12,7 +12,9 @@
   --brand-light: #6EB082;
   --text-primary: #F5F7F3;
   --text-secondary: #C3D2C7;
-  --text-disabled: #7E8F84;
+  --text-disabled: #9AABA0; /* hints/placeholders — 6:1 on the dark page (was 3.5:1) */
+  --brand-text: #6EB082;    /* green TEXT on dark glass (the plain brand green is only 3.9:1) */
+  --danger-text: #F28B87;   /* error text on dark glass */
   --glass: rgba(255, 255, 255, .10);
   --glass-strong: rgba(255, 255, 255, .16);
   --glass-border: rgba(255, 255, 255, .22);
@@ -33,7 +35,9 @@
   --brand-light: #6EB082;
   --text-primary: #1E2822;
   --text-secondary: #5C6B62;
-  --text-disabled: #9AA79E;
+  --text-disabled: #5F6D64; /* hints/placeholders: 4.9:1 on the cream page (was 2.3:1) */
+  --brand-text: #2D6B3E;
+  --danger-text: #B42318;
   --glass: rgba(255, 255, 255, .52);
   --glass-strong: rgba(255, 255, 255, .72);
   --glass-border: rgba(255, 255, 255, .85);

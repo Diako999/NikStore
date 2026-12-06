@@ -59,7 +59,7 @@ const iconSize = computed(() => (props.size === 'sm' ? 15 : 17))
 
 .admin-btn--primary {
   color: #fff;
-  background: linear-gradient(135deg, #6EB082 0%, #3D8B52 55%, #2D6B3E 100%);
+  background: linear-gradient(135deg, #38814D 0%, #2D6B3E 100%);
   border: 1px solid rgba(255, 255, 255, .25);
   box-shadow: 0 8px 22px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .30);
 }
@@ -87,7 +87,7 @@ const iconSize = computed(() => (props.size === 'sm' ? 15 : 17))
 
 .admin-btn--danger {
   color: #fff;
-  background: linear-gradient(135deg, #E27C79 0%, #D9534F 60%, #B84440 100%);
+  background: linear-gradient(135deg, #C94743 0%, #A93733 100%);
   border: 1px solid rgba(255, 255, 255, .22);
   box-shadow: 0 8px 20px rgba(217, 83, 79, .28);
 }

@@ -29,11 +29,15 @@
             <td
               v-for="column in columns"
               :key="column.key"
+              :data-label="column.label"
+              :class="{ 'admin-table__cell--nolabel': !column.label, 'admin-table__cell--end': column.align === 'end' }"
               :style="{ textAlign: column.align || 'start' }"
             >
-              <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]" :index="index">
-                {{ row[column.key] }}
-              </slot>
+              <div class="admin-table__val">
+                <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]" :index="index">
+                  {{ row[column.key] }}
+                </slot>
+              </div>
             </td>
           </tr>
         </template>
@@ -98,5 +102,42 @@ defineProps({
 }
 @keyframes admin-table-spin {
   to { transform: rotate(360deg); }
+}
+
+/* Phones: each row becomes a card, one "label  value" line per column, so nothing is hidden off-screen
+   behind a sideways scroll (the action buttons used to sit out of view). */
+@media (max-width: 720px) {
+  .admin-table-wrap { overflow-x: visible; }
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tbody tr,
+  .admin-table tbody td { display: block; width: 100%; }
+  .admin-table thead { display: none; }
+  .admin-table tbody tr { padding: 10px 14px; border-bottom: 1px solid var(--glass-border); }
+  .admin-table tbody tr:last-child { border-bottom: none; }
+  .admin-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 6px 0;
+    border-bottom: none;
+    text-align: end !important;
+  }
+  .admin-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-align: start;
+  }
+  .admin-table tbody td.admin-table__cell--nolabel { justify-content: flex-start; }
+  .admin-table tbody td.admin-table__cell--nolabel.admin-table__cell--end { justify-content: flex-end; }
+  .admin-table tbody td.admin-table__cell--nolabel::before { content: none; }
+  .admin-table tbody td.admin-table__state { display: block; text-align: center !important; padding: 32px 8px; }
+  .admin-table tbody td.admin-table__state::before { content: none; }
+  .admin-table__val { min-width: 0; overflow-wrap: anywhere; }
+  .admin-table tbody tr:hover td { background: transparent; }
 }
 </style>

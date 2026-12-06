@@ -433,13 +433,13 @@ onMounted(() => {
 
 .settings-view__grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   align-items: start;
 }
 @media (max-width: 1100px) {
   .settings-view__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .settings-view__span-2 {
@@ -458,34 +458,34 @@ onMounted(() => {
 }
 .settings-view__fields--grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 @media (max-width: 560px) {
   .settings-view__fields--grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .settings-view__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 @media (max-width: 560px) {
   .settings-view__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .settings-view__trust-row {
   display: grid;
-  grid-template-columns: 70px 1fr 1.4fr 90px;
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1.4fr) 90px;
   gap: 10px;
 }
 @media (max-width: 560px) {
   .settings-view__trust-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

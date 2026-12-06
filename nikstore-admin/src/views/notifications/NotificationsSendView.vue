@@ -148,8 +148,8 @@ onMounted(fetchLogs)
 <style scoped>
 .notify { display: flex; flex-direction: column; gap: 20px; }
 .notify__title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
-.notify__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-@media (max-width: 900px) { .notify__grid { grid-template-columns: 1fr; } }
+.notify__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .notify__grid { grid-template-columns: minmax(0, 1fr); } }
 .notify__form { display: flex; flex-direction: column; gap: 14px; }
 .notify__result { font-size: 12.5px; color: var(--brand-light); }
 [data-theme='light'] .notify__result { color: var(--brand-dark); }

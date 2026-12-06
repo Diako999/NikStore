@@ -109,7 +109,7 @@ onMounted(load)
 }
 .tag-picker__create {
   padding: 8px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600; font-family: inherit;
-  color: #fff; background: var(--brand); border: 0; cursor: pointer;
+  color: #fff; background: var(--brand-dark); border: 0; cursor: pointer;
 }
 .tag-picker__create:disabled { opacity: .6; cursor: default; }
 .tag-picker__chip {
@@ -118,6 +118,6 @@ onMounted(load)
   border: 1px solid var(--glass-border); cursor: pointer;
 }
 .tag-picker__chip:hover { background: var(--glass-strong); }
-.tag-picker__chip--on { cursor: default; color: #fff; background: var(--brand); border-color: transparent; padding-inline-end: 5px; }
-.tag-picker__x { width: 20px; height: 20px; border-radius: 50%; line-height: 1; font-size: 15px; color: #fff; background: rgba(255, 255, 255, .22); border: 0; cursor: pointer; }
+.tag-picker__chip--on { cursor: default; color: #fff; background: var(--brand-dark); border-color: transparent; padding-inline-end: 5px; }
+.tag-picker__x { width: 20px; height: 20px; border-radius: 50%; line-height: 1; font-size: 15px; color: #fff; background: rgba(0, 0, 0, .28); border: 0; cursor: pointer; }
 </style>

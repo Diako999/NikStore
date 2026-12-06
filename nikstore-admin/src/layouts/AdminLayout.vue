@@ -186,7 +186,7 @@ async function handleLogout() {
   cursor: pointer;
 }
 .admin-layout__logout:hover {
-  color: #D9534F;
+  color: var(--danger-text);
   background: var(--glass-strong);
 }
 

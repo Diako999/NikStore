@@ -53,7 +53,7 @@ const model = defineModel({ type: [String, Number], default: '' })
   border-color: var(--brand-light);
 }
 .admin-field__control--error {
-  border-color: #D9534F;
+  border-color: var(--danger-text);
 }
 .admin-field__select {
   flex: 1;
@@ -80,6 +80,6 @@ const model = defineModel({ type: [String, Number], default: '' })
 }
 .admin-field__error {
   font-size: 11.5px;
-  color: #D9534F;
+  color: var(--danger-text);
 }
 </style>

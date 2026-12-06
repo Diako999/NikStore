@@ -158,3 +158,44 @@ export function discountPreview(f, base = 1000000) {
   if (f.discountType === 'percentage' && cap > 0) off = Math.min(off, cap)
   return { original: base, final: Math.max(0, Math.round(base - off)) }
 }
+
+// ── A product's own discount (the card inside the product form) ──────────────
+
+export const emptyProductDiscount = () => ({ enabled: false, discountType: 'percentage', value: null, startDate: '', endDate: '' })
+
+/** Card state from the discount the API returned for this product (null = none). */
+export function productDiscountFromRow(row) {
+  if (!row) return emptyProductDiscount()
+  return {
+    enabled: row.isActive !== false,
+    discountType: row.discountType || 'percentage',
+    value: row.value ?? null,
+    startDate: toLocalDateInput(row.startDate),
+    endDate: toLocalDateInput(row.endDate),
+  }
+}
+
+/** Persian problems with the card, [] when it can be saved (a switched-off card is always fine). */
+export function validateProductDiscount(d) {
+  if (!d.enabled) return []
+  const errors = []
+  const value = Number(d.value)
+  if (!(value > 0)) errors.push('مقدار تخفیف محصول را وارد کنید (بزرگ‌تر از صفر)')
+  else if (d.discountType === 'percentage' && value > 100) errors.push('درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد')
+  if (d.startDate && d.endDate && d.endDate < d.startDate) errors.push('تاریخ پایان تخفیف باید بعد از تاریخ شروع باشد')
+  return errors
+}
+
+/** Body for PUT /products/admin/:id/discount. */
+export function buildProductDiscountPayload(d) {
+  const payload = { discountType: d.discountType, value: Number(d.value), isActive: true }
+  if (d.startDate) payload.startDate = startOfDayISO(d.startDate)
+  if (d.endDate) payload.endDate = endOfDayISO(d.endDate)
+  return payload
+}
+
+/** Lowest selling price among the variants being edited — the "from" price shown in the example. */
+export function lowestVariantPrice(variants) {
+  const prices = (variants || []).filter((v) => v.isActive !== false).map((v) => Number(v.price)).filter((p) => p > 0)
+  return prices.length ? Math.min(...prices) : 0
+}

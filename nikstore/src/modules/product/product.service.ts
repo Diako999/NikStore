@@ -14,6 +14,7 @@ import {
 } from './entities/product.schema';
 import { Variant } from './entities/variant.schema';
 import { DiscountDocument } from '../../discounts/schemas/discount.schema';
+import { ProductDiscountDto } from '../../discounts/dto/product-discount.dto';
 import {
   Category,
   CategoryDocument,
@@ -799,6 +800,34 @@ export class ProductService {
     return updated!;
   }
 
+  // ── The product's own discount (set from the product form) ────
+
+  async getOwnDiscount(id: string): Promise<DiscountDocument | null> {
+    if (!Types.ObjectId.isValid(id))
+      throw new BadRequestException('شناسه معتبر نیست');
+    return this.discountsService.findOwnedByProduct(id);
+  }
+
+  async setOwnDiscount(
+    id: string,
+    dto: ProductDiscountDto,
+  ): Promise<DiscountDocument> {
+    if (!Types.ObjectId.isValid(id))
+      throw new BadRequestException('شناسه معتبر نیست');
+    const product = await this.productModel
+      .findById(id)
+      .select('name')
+      .lean<{ name: string }>();
+    if (!product) throw new NotFoundException('محصول یافت نشد');
+    return this.discountsService.upsertOwnedByProduct(id, product.name, dto);
+  }
+
+  async removeOwnDiscount(id: string): Promise<void> {
+    if (!Types.ObjectId.isValid(id))
+      throw new BadRequestException('شناسه معتبر نیست');
+    await this.discountsService.removeOwnedByProduct(id);
+  }
+
   async remove(id: string): Promise<void> {
     if (!Types.ObjectId.isValid(id))
       throw new BadRequestException('شناسه معتبر نیست');
@@ -812,6 +841,13 @@ export class ProductService {
 
     await this.productModel.findByIdAndDelete(id);
     this.logger.log('Product removed', { productId: id });
+    // Its own discount goes with it (a discount pointing at a deleted product is dead weight).
+    await this.discountsService.removeOwnedByProduct(id).catch((err: Error) =>
+      this.logger.warn('Failed to remove product discount', {
+        productId: id,
+        error: err.message,
+      }),
+    );
 
     const keys = (product.images ?? [])
       .map((url) => this.extractStorageKey(url))

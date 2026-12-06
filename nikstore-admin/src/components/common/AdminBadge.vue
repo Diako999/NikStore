@@ -15,7 +15,7 @@ defineProps({
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
@@ -46,7 +46,7 @@ defineProps({
   border: 1px solid rgba(110, 176, 130, .45);
 }
 [data-theme='dark'] .admin-badge--success {
-  color: var(--brand-light);
+  color: #9BDBB0;
   background: rgba(110, 176, 130, .16);
   border: 1px solid rgba(110, 176, 130, .35);
 }

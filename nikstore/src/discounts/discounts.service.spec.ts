@@ -422,6 +422,8 @@ describe('DiscountsService — validation, delete and the active-discount query'
     findOne: jest.fn(),
     findById: jest.fn(),
     findByIdAndDelete: jest.fn(),
+    findByIdAndUpdate: jest.fn(),
+    deleteMany: jest.fn(),
     find: jest.fn(),
   };
   const redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
@@ -511,6 +513,85 @@ describe('DiscountsService — validation, delete and the active-discount query'
     )[0][0];
     expect(saved.productIds.map(String)).toEqual([pid]);
     expect(saved.targetIds.map(String)).toEqual([cid]);
+  });
+
+  describe("a product's own discount", () => {
+    const pid = new Types.ObjectId().toString();
+    const chain = (v: unknown) => ({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue(v),
+    });
+
+    it('creates one targeted at exactly that product, without any notification event', async () => {
+      discountModel.findOne.mockReturnValue(chain(null));
+      discountModel.create.mockResolvedValue({
+        toObject: () => ({ _id: 'd1' }),
+      });
+      await service.upsertOwnedByProduct(pid, 'کت', {
+        discountType: 'percentage',
+        value: 20,
+        endDate: '2026-12-31T00:00:00.000Z',
+      });
+      const saved = (
+        discountModel.create.mock.calls as [Record<string, any>][]
+      )[0][0];
+      expect(saved).toMatchObject({
+        title: 'تخفیف کت',
+        targetType: 'products',
+        isActive: true,
+        code: null,
+      });
+      expect((saved.targetIds as unknown[]).map(String)).toEqual([pid]);
+      expect(String(saved.ownerProductId)).toBe(pid);
+    });
+
+    it('updates the existing one instead of making a second', async () => {
+      discountModel.findOne.mockReturnValue(chain({ _id: 'existing' }));
+      discountModel.findByIdAndUpdate.mockReturnValue(
+        chain({ _id: 'existing' }),
+      );
+      await service.upsertOwnedByProduct(pid, 'کت', {
+        discountType: 'fixed',
+        value: 50000,
+      });
+      expect(discountModel.create).not.toHaveBeenCalled();
+      expect(discountModel.findByIdAndUpdate).toHaveBeenCalled();
+    });
+
+    it('refuses a 0 value, a percentage above 100 and an end before the start', async () => {
+      await expect(
+        service.upsertOwnedByProduct(pid, 'x', {
+          discountType: 'percentage',
+          value: 0,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.upsertOwnedByProduct(pid, 'x', {
+          discountType: 'percentage',
+          value: 120,
+        }),
+      ).rejects.toThrow(/۱۰۰/);
+      await expect(
+        service.upsertOwnedByProduct(pid, 'x', {
+          discountType: 'fixed',
+          value: 10,
+          startDate: '2026-12-10T00:00:00.000Z',
+          endDate: '2026-12-01T00:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(discountModel.create).not.toHaveBeenCalled();
+    });
+
+    it('removeOwnedByProduct deletes it and clears the cache only when something was deleted', async () => {
+      discountModel.deleteMany
+        .mockResolvedValueOnce({ deletedCount: 1 })
+        .mockResolvedValueOnce({ deletedCount: 0 });
+      redis.del.mockClear();
+      await service.removeOwnedByProduct(pid);
+      expect(redis.del).toHaveBeenCalledTimes(1);
+      await service.removeOwnedByProduct(pid);
+      expect(redis.del).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('remove() really deletes the record and clears the active-discount cache', async () => {

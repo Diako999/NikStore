@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { CreateVariantDto } from './dto/create-variant.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
 import { BulkDiscountDto } from './dto/bulk-discount.dto';
 import { DuplicateProductDto } from './dto/duplicate-product.dto';
+import { ProductDiscountDto } from '../../discounts/dto/product-discount.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { Public } from '../../common/decorators/public.decorator';
@@ -78,6 +80,25 @@ export class ProductController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.productService.update(id, dto);
+  }
+
+  // The discount that belongs to this one product — edited from the product form.
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Get('admin/:id/discount')
+  getOwnDiscount(@Param('id') id: string) {
+    return this.productService.getOwnDiscount(id);
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Put('admin/:id/discount')
+  setOwnDiscount(@Param('id') id: string, @Body() dto: ProductDiscountDto) {
+    return this.productService.setOwnDiscount(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete('admin/:id/discount')
+  removeOwnDiscount(@Param('id') id: string) {
+    return this.productService.removeOwnDiscount(id);
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)

@@ -209,13 +209,13 @@ onMounted(fetchPosts)
 }
 .blogs__filters {
   display: grid;
-  grid-template-columns: 2fr 1fr auto auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: end;
 }
 @media (max-width: 1023px) {
   .blogs__filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .blogs__cover {

@@ -281,7 +281,7 @@ onMounted(fetchDiscounts)
 .discounts__title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
 .discounts__title-cell { display: flex; flex-direction: column; gap: 2px; }
 .discounts__title-text { font-weight: 600; color: var(--text-primary); }
-.discounts__code { font-size: 11px; font-weight: 700; color: var(--brand); direction: ltr; text-align: start; }
+.discounts__code { font-size: 11px; font-weight: 700; color: var(--brand-text); direction: ltr; text-align: start; }
 .discounts__row-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .discounts__form { display: flex; flex-direction: column; gap: 14px; }
 .discounts__row { display: flex; gap: 12px; }
@@ -292,9 +292,9 @@ onMounted(fetchDiscounts)
 .discounts__label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .discounts__tabs { display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-border); }
 .discounts__tab { flex: 1; padding: 9px 10px; border-radius: 9px; border: 0; font-size: 13px; font-weight: 600; font-family: inherit; color: var(--text-secondary); background: none; cursor: pointer; }
-.discounts__tab.is-on { color: #fff; background: var(--brand); }
+.discounts__tab.is-on { color: #fff; background: var(--brand-dark); }
 .discounts__preview { font-size: 12.5px; color: var(--text-secondary); }
-.discounts__preview strong { color: var(--brand); }
+.discounts__preview strong { color: var(--brand-text); }
 .discounts__advanced { border-radius: 12px; border: 1px solid var(--glass-border); background: var(--glass); }
 .discounts__advanced summary { padding: 11px 14px; font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
 .discounts__advanced-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 14px 14px; }

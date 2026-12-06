@@ -285,7 +285,7 @@ onMounted(() => {
 }
 .blog-form__error {
   font-size: 13px;
-  color: #D9534F;
+  color: var(--danger-text);
   background: rgba(217, 83, 79, .12);
   border: 1px solid rgba(217, 83, 79, .3);
   border-radius: 10px;
@@ -293,13 +293,13 @@ onMounted(() => {
 }
 .blog-form__grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 @media (max-width: 1023px) {
   .blog-form__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .blog-form__main,

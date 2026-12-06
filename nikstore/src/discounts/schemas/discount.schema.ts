@@ -89,6 +89,11 @@ export class Discount {
   @Prop({ default: 0 })
   usageCount: number;
 
+  // Set when the discount was created from a product's own form ("this product's discount").
+  // It is edited from that form; null for every discount made on the Discounts page.
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  ownerProductId: Types.ObjectId | null;
+
   // ── Meta ─────────────────────────────────────────────────────
   @Prop({ default: true })
   isActive: boolean;

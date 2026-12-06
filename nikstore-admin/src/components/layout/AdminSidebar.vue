@@ -140,10 +140,10 @@ const groups = [
   margin-top: 14px;
 }
 .admin-sidebar__group-label {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: .4px;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   padding: 0 12px 6px;
 }
 
