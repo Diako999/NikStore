@@ -77,6 +77,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import TagPicker from '../../components/common/TagPicker.vue'
+import { splitTagList } from '../../utils/tags'
 import AppIcon from '../../components/icons/AppIcon.vue'
 import ImageUploader from './components/ImageUploader.vue'
 import VariantEditor from './components/VariantEditor.vue'
@@ -246,7 +247,7 @@ async function loadProduct() {
   form.thumbnail = data.thumbnail || ''
   form.specs = (data.specs || []).map((s) => ({ ...s }))
   form.variants = (data.variants || []).map((v) => ({ ...v, attributes: (v.attributes || []).map((a) => ({ ...a })) }))
-  form.tags = data.tags || []
+  form.tags = splitTagList(data.tags)
   form.weight = data.weight || 0
   form.status = data.status || 'draft'
   slugTouched.value = true

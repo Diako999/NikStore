@@ -107,6 +107,7 @@ import { applyFormat } from '../../utils/htmlFormat'
 import AdminCard from '../../components/common/AdminCard.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import TagPicker from '../../components/common/TagPicker.vue'
+import { splitTagList } from '../../utils/tags'
 import AdminInput from '../../components/common/AdminInput.vue'
 import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
@@ -191,7 +192,7 @@ async function loadPost() {
       metaTitle: data.metaTitle ?? '',
       metaDescription: data.metaDescription ?? '',
     }
-    tagList.value = [...(data.tags ?? [])]
+    tagList.value = splitTagList(data.tags)
   } catch (error) {
     loadError.value = error.response?.data?.message || 'دریافت اطلاعات مقاله با خطا مواجه شد'
   }

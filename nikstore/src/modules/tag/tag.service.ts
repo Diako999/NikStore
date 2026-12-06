@@ -12,6 +12,14 @@ export function normalizeTagName(name: string): string {
     .trim();
 }
 
+/** Old data: several tags saved as ONE string ("مد، پاییزه") because the former input split on ASCII commas only. */
+export function splitTagNames(raw: string): string[] {
+  return String(raw ?? '')
+    .split(/[،,]/)
+    .map(normalizeTagName)
+    .filter(Boolean);
+}
+
 @Injectable()
 export class TagService {
   constructor(
@@ -66,7 +74,7 @@ export class TagService {
       this.blogModel.distinct('tags') as Promise<string[]>,
     ]);
     const wanted = new Set(
-      [...fromProducts, ...fromPosts].map(normalizeTagName).filter(Boolean),
+      [...fromProducts, ...fromPosts].flatMap(splitTagNames),
     );
     const have = new Set(
       (await this.tagModel.find().select('name').lean<TagDocument[]>()).map(

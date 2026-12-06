@@ -37,7 +37,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { tagService } from '../../services/tag.service'
-import { isNewTag, normalizeTag, suggestTags, toggleTag } from '../../utils/tags'
+import { normalizeTag, parseTagText, suggestTags, toggleTag } from '../../utils/tags'
 
 // Selected tags (array of names). Tags are saved to the shared library the moment they are created,
 // so the next product or post can simply pick them.
@@ -50,7 +50,7 @@ const query = ref('')
 
 const typed = computed(() => normalizeTag(query.value))
 const suggestions = computed(() => suggestTags(library.value, modelValue.value, query.value))
-const canCreate = computed(() => isNewTag(library.value, query.value) && !modelValue.value.includes(typed.value))
+const canCreate = computed(() => parseTagText(query.value).some((n) => !library.value.includes(n)))
 
 function emitToggle(name) {
   modelValue.value = toggleTag(modelValue.value, name)
@@ -74,18 +74,19 @@ async function load() {
 }
 
 async function addTyped() {
-  const name = typed.value
-  if (!name || creating.value) return
-  if (library.value.includes(name)) {
-    if (!modelValue.value.includes(name)) emitToggle(name)
-    query.value = ''
-    return
-  }
+  if (creating.value) return
+  // "مد، پاییزه" typed in one go becomes two tags.
+  const names = parseTagText(query.value)
+  if (!names.length) return
   creating.value = true
   try {
-    await tagService.create(name)
-    library.value = [...library.value, name].sort((a, b) => a.localeCompare(b, 'fa'))
-    if (!modelValue.value.includes(name)) emitToggle(name)
+    for (const name of names) {
+      if (!library.value.includes(name)) {
+        await tagService.create(name)
+        library.value = [...library.value, name].sort((a, b) => a.localeCompare(b, 'fa'))
+      }
+      if (!modelValue.value.includes(name)) modelValue.value = [...modelValue.value, name]
+    }
     query.value = ''
   } catch {
     /* the global toast shows the reason; keep the text so nothing is lost */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isNewTag, normalizeTag, parseTagText, suggestTags, toggleTag } from './tags'
+import { isNewTag, normalizeTag, parseTagText, splitTagList, suggestTags, toggleTag } from './tags'
 
 describe('tag helpers', () => {
   it('normalizes whitespace', () => {
@@ -25,5 +25,9 @@ describe('tag helpers', () => {
   it('parses the old comma text, with Persian and Latin commas, without duplicates', () => {
     expect(parseTagText('مد، پاییزه, تخفیف ،مد')).toEqual(['مد', 'پاییزه', 'تخفیف'])
     expect(parseTagText('')).toEqual([])
+  })
+  it('splitTagList cleans old comma-joined entries and keeps normal ones', () => {
+    expect(splitTagList(['پیراهن، پشمی، زرشکی', 'تخفیف‌دار', 'پشمی'])).toEqual(['پیراهن', 'پشمی', 'زرشکی', 'تخفیف‌دار'])
+    expect(splitTagList(undefined)).toEqual([])
   })
 })

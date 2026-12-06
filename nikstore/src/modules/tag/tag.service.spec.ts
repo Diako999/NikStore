@@ -2,7 +2,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { normalizeTagName, TagService } from './tag.service';
+import { normalizeTagName, splitTagNames, TagService } from './tag.service';
 import { Tag } from './entities/tag.schema';
 import { Product } from '../product/entities/product.schema';
 import { Blog } from '../blog/entities/blog.schema';
@@ -16,6 +16,18 @@ describe('normalizeTagName', () => {
   it('trims and collapses inner whitespace', () => {
     expect(normalizeTagName('  مد   زنانه ')).toBe('مد زنانه');
     expect(normalizeTagName(undefined as never)).toBe('');
+  });
+});
+
+describe('splitTagNames', () => {
+  it('splits old comma-joined tags (Persian or ASCII commas) into separate clean tags', () => {
+    expect(splitTagNames('پیراهن، پیراهن پشمی ,  زرشکی')).toEqual([
+      'پیراهن',
+      'پیراهن پشمی',
+      'زرشکی',
+    ]);
+    expect(splitTagNames('تک')).toEqual(['تک']);
+    expect(splitTagNames('')).toEqual([]);
   });
 });
 
@@ -97,6 +109,16 @@ describe('TagService', () => {
         .sort();
       expect(inserted).toEqual(['استایل', 'پاییزه'].sort());
       expect(res).toEqual({ added: 2, total: 3 });
+    });
+
+    it('splits tags that were saved as one comma-joined string', async () => {
+      productModel.distinct.mockResolvedValue(['مد، پاییزه، مد']);
+      tagModel.find.mockReturnValue(leanOf([]));
+      await service.syncFromContent();
+      const inserted = (
+        tagModel.insertMany.mock.calls[0][0] as { name: string }[]
+      ).map((t) => t.name);
+      expect(inserted.sort()).toEqual(['مد', 'پاییزه'].sort());
     });
 
     it('does nothing when everything is already saved', async () => {

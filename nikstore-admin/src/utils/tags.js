@@ -26,3 +26,6 @@ export function isNewTag(library, query) {
 export function parseTagText(text) {
   return [...new Set(String(text ?? '').split(/[،,]/).map(normalizeTag).filter(Boolean))]
 }
+
+/** Tag list from the API -> clean unique list; splits old entries that hold several comma-joined tags. */
+export const splitTagList = (list) => [...new Set((list || []).flatMap(parseTagText))]
