@@ -1,0 +1,95 @@
+name: Deploy
+
+# Every push to master: test + build on GitHub's machines, and only if all of it passes,
+# tell the server to pull and deploy that exact commit (see deploy/ci-deploy.sh).
+# Manual run (Actions tab → Deploy → Run workflow): leave "ref" empty to redeploy the latest
+# master, or give an older commit SHA to roll back to it.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA to deploy (empty = latest master). An older SHA rolls back.'
+        required: false
+        default: ''
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it mid-build.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-backend:
+    name: Backend — typecheck, tests, build
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: nikstore } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: nikstore/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+
+  verify-admin:
+    name: Admin — tests, build
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: nikstore-admin } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: nikstore-admin/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  verify-storefront:
+    name: Storefront — tests, build
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: nikstore-nuxt } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: nikstore-nuxt/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy to the server
+    needs: [verify-backend, verify-admin, verify-storefront]
+    runs-on: ubuntu-latest
+    # Optional safety step: in Settings → Environments → production, add "Required reviewers"
+    # and every deploy will wait for your approval button.
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ] || [ -z "${{ secrets.DEPLOY_HOST }}" ]; then
+            echo "::error::Missing secrets. Add DEPLOY_HOST, DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS (see deploy/CI-DEPLOY.md)."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          # push → the exact commit that was just tested; manual run → the given SHA, or latest master
+          REF: ${{ github.event_name == 'push' && github.sha || github.event.inputs.ref }}
+        run: |
+          if [ -n "$REF" ]; then CMD="deploy $REF"; else CMD="deploy"; fi
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+              "root@$DEPLOY_HOST" "$CMD"
