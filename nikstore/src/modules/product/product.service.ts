@@ -68,6 +68,10 @@ interface PricableProduct {
   finalPrice?: number;
 }
 
+/** Fields a product card / listing needs. */
+const LIST_FIELDS =
+  'name slug images thumbnail minPrice maxPrice maxComparePrice totalStock avgRating reviewCount viewCount soldCount category brand tags specs createdAt variants';
+
 @Injectable()
 export class ProductService {
   constructor(
@@ -295,9 +299,7 @@ export class ProductService {
     const [products, total] = await Promise.all([
       this.productModel
         .find(filter)
-        .select(
-          'name slug images thumbnail minPrice maxPrice maxComparePrice totalStock avgRating reviewCount viewCount soldCount category brand tags specs createdAt variants',
-        )
+        .select(LIST_FIELDS)
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -309,6 +311,39 @@ export class ProductService {
     await this.attachBulkDiscounts(products);
 
     return { products, total, page, totalPages: Math.ceil(total / limit) };
+  }
+
+  /** The running special offer with its products (prices already discounted), or null. */
+  async getFlashSale() {
+    const offer = await this.discountsService.getLiveFlashSale();
+    if (!offer) return null;
+
+    const toIds = (list: unknown[] | undefined) =>
+      (list ?? []).map((id) => new Types.ObjectId(String(id)));
+    const productIds = toIds(offer.productIds);
+    const categoryIds = toIds(offer.targetIds);
+    const or: Record<string, unknown>[] = [];
+    if (productIds.length) or.push({ _id: { $in: productIds } });
+    if (categoryIds.length) or.push({ category: { $in: categoryIds } });
+    if (!or.length) return null;
+
+    const products = await this.productModel
+      .find({ status: ProductStatus.ACTIVE, $or: or })
+      .select(LIST_FIELDS)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean<ProductDocument[]>();
+    if (!products.length) return null;
+    await this.attachBulkDiscounts(products);
+
+    return {
+      title: offer.title,
+      subtitle: offer.description ?? '',
+      discountType: offer.discountType,
+      value: offer.value,
+      endDate: offer.endDate ?? null,
+      products,
+    };
   }
 
   private async attachBulkDiscounts(

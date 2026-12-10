@@ -30,6 +30,7 @@
 
         <AdminCard title="هیرو صفحه اصلی">
           <div class="settings-view__fields">
+            <AdminInput v-model="form.heroTitle" label="متن بزرگ روی تصویر (خالی = نام فروشگاه)" :maxlength="40" :disabled="readOnly" />
             <AdminInput v-model="form.heroImageDark" label="تصویر پس‌زمینه (حالت تیره)" placeholder="خالی = تصویر پیش‌فرض" :disabled="readOnly" />
             <AdminInput v-model="form.heroImageLight" label="تصویر پس‌زمینه (حالت روشن)" placeholder="خالی = تصویر پیش‌فرض" :disabled="readOnly" />
           </div>
@@ -284,6 +285,7 @@ function normalize(data) {
     tagline: data.tagline ?? '',
     logoUrl: data.logoUrl ?? '',
     faviconUrl: data.faviconUrl ?? '',
+    heroTitle: data.heroTitle ?? '',
     heroImageDark: data.heroImageDark ?? '',
     heroImageLight: data.heroImageLight ?? '',
     description: data.description ?? '',

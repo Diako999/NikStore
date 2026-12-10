@@ -42,6 +42,7 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { cache: { maxAge: 30, swr: false } },
     '/products': { cache: { maxAge: 30, swr: false } },
+    '/special-offer': { cache: { maxAge: 30, swr: false } },
     '/category': { cache: { maxAge: 30, swr: false } },
     '/category/**': { cache: { maxAge: 30, swr: false } },
     '/product/**': { cache: { maxAge: 30, swr: false } },

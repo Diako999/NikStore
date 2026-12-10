@@ -14,7 +14,7 @@
       :mode="mode"
     >
       <div class="hero-copy">
-        <h1 class="hero-wordmark">{{ settings.siteName }}</h1>
+        <h1 class="hero-wordmark">{{ settings.heroTitle || settings.siteName }}</h1>
       </div>
     </HeroBanner>
 
@@ -47,16 +47,14 @@
       <CategoryGrid :categories="categoryTiles" />
     </section>
 
-    <!-- Flash sale -->
-    <section class="section">
-      <GlassBanner variant="flash">
+    <!-- Special offer — set in the admin; hidden when there is none running -->
+    <section v-if="offer && !offerEnded" class="section">
+      <GlassBanner variant="flash" to="/special-offer">
         <div>
-          <div class="flash-t1">⚡ فروش ویژه امروز</div>
-          <div class="flash-t2">تا ۴۰٪ تخفیف، فقط تا پایان امشب</div>
+          <div class="flash-t1">⚡ {{ offer.title }}</div>
+          <div class="flash-t2">{{ offerSubtitle(offer) }}</div>
         </div>
-        <div class="timer">
-          <span>{{ hh }}</span><span>:</span><span>{{ mm }}</span><span>:</span><span>{{ ss }}</span>
-        </div>
+        <OfferCountdown :end="offer.endDate" @ended="offerEnded = true" />
       </GlassBanner>
     </section>
 
@@ -174,7 +172,8 @@ import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
 import { toCardProduct } from '~/utils/productCard'
 import TrustStrip from '~/components/ui/TrustStrip.vue'
-import { toPersianDigits2 } from '~/utils/format'
+import OfferCountdown from '~/components/ui/OfferCountdown.vue'
+import { offerSubtitle } from '~/utils/offer'
 import { useWishlistStore } from '~/stores/wishlist.store'
 
 useSeoMeta({ title: 'فروشگاه پوشاک' })
@@ -282,16 +281,13 @@ const { data: bestRes, pending: pendingBest } = await useAsyncData(
 const newest = computed(() => newRes.value?.products ?? [])
 const bestsellers = computed(() => bestRes.value?.products ?? [])
 
-// ── Flash-sale countdown — client-only demo timer, no persistence ──
-const now = ref(null)
-let timer = null
-const endsAt = Date.now() + (2 * 3_600_000 + 14 * 60_000 + 36_000)
-
-onMounted(() => {
-  now.value = Date.now()
-  timer = setInterval(() => { now.value = Date.now() }, 1000)
-})
-onUnmounted(() => { if (timer) clearInterval(timer) })
+// ── Special offer (admin: «فروش ویژه») ──
+const { data: offer } = await useAsyncData(
+  'home-special-offer',
+  () => $fetch('/api/v1/products/flash-sale').catch(() => null),
+  { transform: (r) => r?.data ?? null },
+)
+const offerEnded = ref(false)
 
 // ── Scroll-linked sheet radius + progress bar ──
 // The sheet starts flush (0 radius, per the "only the hero is rounded"
@@ -328,16 +324,10 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
 })
 
-const remainingMs = computed(() => (now.value === null ? null : Math.max(0, endsAt - now.value)))
-const hh = computed(() => (remainingMs.value === null ? '۰۲' : toPersianDigits2(Math.floor(remainingMs.value / 3_600_000))))
-const mm = computed(() => (remainingMs.value === null ? '۱۴' : toPersianDigits2(Math.floor((remainingMs.value % 3_600_000) / 60_000))))
-const ss = computed(() => (remainingMs.value === null ? '۳۶' : toPersianDigits2(Math.floor((remainingMs.value % 60_000) / 1000))))
 
 const trustItems = [
-  { icon: 'truck', label: 'ارسال رایگان' },
   { icon: 'shield', label: 'ضمانت اصالت' },
   { icon: 'card', label: 'پرداخت امن با ادمین' },
-  { icon: 'refresh', label: '۷ روز مهلت مرجوعی' },
 ]
 </script>
 
@@ -437,20 +427,6 @@ const trustItems = [
 .flash-t2 { font-size: 12px; color: rgba(245, 247, 243, .75); }
 [data-theme='light'] .flash-t2 { color: var(--text-secondary); }
 
-.timer { display: flex; gap: 5px; }
-.timer span {
-  border-radius: 7px;
-  padding: 6px 7px;
-  font-size: 12px;
-  font-weight: 700;
-  background: rgba(9, 15, 12, .4);
-  border: 1px solid var(--glass-border);
-  color: #fff;
-}
-[data-theme='light'] .timer span {
-  background: rgba(255, 255, 255, .6);
-  color: var(--text-primary);
-}
 
 .row-scroll {
   display: flex;

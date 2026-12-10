@@ -181,6 +181,7 @@ class ThemeDto {
 export class UpdateSettingsDto {
   // General
   @IsOptional() @IsString() @MaxLength(80) siteName?: string;
+  @IsOptional() @IsString() @MaxLength(40) heroTitle?: string;
   @IsOptional() @IsString() @MaxLength(120) tagline?: string;
   @ValidateIf((o: UpdateSettingsDto) => optionalLink(o as never, 'logoUrl'))
   @IsString()

@@ -95,6 +95,24 @@
           <AdminSelect v-model="form.status" :options="statusOptions" />
         </AdminCard>
 
+        <AdminCard title="فروش ویژه">
+          <template v-if="flashOffer">
+            <label class="product-form__check">
+              <input v-model="inFlashSale" type="checkbox">
+              این محصول در فروش ویژه باشد
+            </label>
+            <p class="product-form__hint">«{{ flashOffer.title }}» — {{ flashStatusText }}</p>
+            <p v-if="inFlashByCategory" class="product-form__hint">
+              دسته‌بندی این محصول در فروش ویژه است، پس محصول حتی بدون این تیک هم در آن است.
+            </p>
+          </template>
+          <p v-else class="product-form__hint">
+            هنوز فروش ویژه‌ای تنظیم نشده است. اول از
+            <RouterLink to="/flash-sale" class="product-form__link">صفحه فروش ویژه</RouterLink>
+            آن را بسازید.
+          </p>
+        </AdminCard>
+
         <AdminCard title="برچسب‌ها">
           <TagPicker v-model="form.tags" />
           <p class="product-form__hint">از برچسب‌های ذخیره‌شده انتخاب کنید یا برچسب جدید بسازید؛ برچسب جدید برای دفعه‌ی بعد هم ذخیره می‌شود.</p>
@@ -118,6 +136,8 @@ import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import TagPicker from '../../components/common/TagPicker.vue'
 import { splitTagList } from '../../utils/tags'
+import { discountService } from '../../services/discount.service'
+import { flashSaleStatus } from '../../utils/flashSale'
 import {
   buildProductDiscountPayload, discountPreview as previewOf, emptyProductDiscount, lowestVariantPrice,
   productDiscountFromRow, validateProductDiscount,
@@ -148,6 +168,30 @@ const categories = ref([])
 const brands = ref([])
 const colors = ref([])
 const slugTouched = ref(false)
+
+// Membership in the store's special offer (saved after the product itself).
+const flashOffer = ref(null)
+const inFlashSale = ref(false)
+const wasInFlashSale = ref(false)
+const flashStatusText = computed(() => flashSaleStatus(flashOffer.value).text)
+const inFlashByCategory = computed(() => (flashOffer.value?.targetIds || []).map(String).includes(String(form.category)))
+
+async function loadFlashOffer() {
+  try {
+    const { data } = await discountService.getFlashSale({ silent: true })
+    flashOffer.value = data || null
+    wasInFlashSale.value = !!productId.value && (data?.productIds || []).map(String).includes(String(productId.value))
+    inFlashSale.value = wasInFlashSale.value
+  } catch {
+    flashOffer.value = null
+  }
+}
+
+async function saveFlashMembership(id) {
+  if (!flashOffer.value || inFlashSale.value === wasInFlashSale.value) return
+  await discountService.setFlashSaleProduct(id, inFlashSale.value)
+  wasInFlashSale.value = inFlashSale.value
+}
 
 // The product's own discount (saved separately from the product, right after it).
 const discount = reactive(emptyProductDiscount())
@@ -299,9 +343,12 @@ async function handleSubmit() {
 
   // The product is saved; now its own discount. A failure here must not look like the product was lost.
   try {
-    if (savedId) await saveOwnDiscount(savedId)
+    if (savedId) {
+      await saveOwnDiscount(savedId)
+      await saveFlashMembership(savedId)
+    }
   } catch (err) {
-    toast.error(`محصول ذخیره شد، اما تخفیف ذخیره نشد: ${errorMessage(err)}`)
+    toast.error(`محصول ذخیره شد، اما تخفیف یا فروش ویژه ذخیره نشد: ${errorMessage(err)}`)
     saving.value = false
     if (!isEdit.value && savedId) router.replace(`/products/${savedId}/edit`)
     return
@@ -349,6 +396,7 @@ async function loadProduct() {
 }
 
 onMounted(async () => {
+  loadFlashOffer()
   loading.value = true
   try {
     await Promise.all([loadLookups(), loadProduct()])
@@ -459,4 +507,5 @@ onMounted(async () => {
 .product-form__tab { flex: 1; padding: 9px 10px; border-radius: 9px; border: 0; font-size: 13px; font-weight: 600; font-family: inherit; color: var(--text-secondary); background: none; cursor: pointer; }
 .product-form__tab.is-on { color: #fff; background: var(--brand-dark); }
 .product-form__preview strong { color: var(--brand-text); }
+.product-form__link { color: var(--brand-text); text-decoration: underline; }
 </style>

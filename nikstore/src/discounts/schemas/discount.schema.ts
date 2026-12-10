@@ -94,6 +94,11 @@ export class Discount {
   @Prop({ type: Types.ObjectId, default: null, index: true })
   ownerProductId: Types.ObjectId | null;
 
+  // The one discount behind the "special offer" box on the home page. Managed on its own admin
+  // screen, so it is left out of the ordinary discount list.
+  @Prop({ default: false, index: true })
+  isFlashSale: boolean;
+
   // ── Meta ─────────────────────────────────────────────────────
   @Prop({ default: true })
   isActive: boolean;

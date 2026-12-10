@@ -34,6 +34,11 @@ export class ProductController {
   }
 
   @Public()
+  @Get('flash-sale')
+  getFlashSale() {
+    return this.productService.getFlashSale();
+  }
+
   @Get('brands')
   findBrandsForFilter(@Query('category') category?: string) {
     return this.productService.findBrandsForFilter(category);

@@ -8,10 +8,12 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { DiscountsService } from './discounts.service';
+import { FlashSaleDto, FlashSaleProductDto } from './dto/flash-sale.dto';
 import { CreateDiscountDto } from './dto/create-discount.dto';
 import { UpdateDiscountDto } from './dto/update-discount.dto';
 import { ValidateDiscountDto } from './dto/validate-discount.dto';
@@ -29,6 +31,29 @@ export class DiscountsController {
   @Get('active')
   async getActive() {
     return this.service.getActiveDiscounts();
+  }
+
+  // ── Special offer (declared before ':id' so it is not read as an id) ──
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Get('flash-sale')
+  getFlashSale() {
+    return this.service.findFlashSale();
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Put('flash-sale')
+  saveFlashSale(@Body() dto: FlashSaleDto) {
+    return this.service.saveFlashSale(dto);
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Put('flash-sale/products/:id')
+  setFlashSaleProduct(
+    @Param('id') id: string,
+    @Body() dto: FlashSaleProductDto,
+  ) {
+    return this.service.setFlashSaleProduct(id, dto.included);
   }
 
   // ── User: validate coupon code ────────────────────────────────

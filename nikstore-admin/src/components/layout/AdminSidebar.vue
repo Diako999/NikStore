@@ -66,6 +66,7 @@ const groups = [
     items: [
       { label: 'سفارش‌ها', to: '/orders', icon: 'receipt' },
       { label: 'تخفیف‌ها', to: '/discounts', icon: 'bag' },
+      { label: 'فروش ویژه', to: '/flash-sale', icon: 'star' },
     ],
   },
   {

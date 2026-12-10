@@ -16,6 +16,7 @@ import {
   DiscountUsageDocument,
 } from './schemas/discount-usage.schema';
 import { ProductDiscountDto } from './dto/product-discount.dto';
+import { FlashSaleDto } from './dto/flash-sale.dto';
 import { CreateDiscountDto } from './dto/create-discount.dto';
 import { UpdateDiscountDto } from './dto/update-discount.dto';
 import { AppLoggerService } from '../common/logger/app-logger.service';
@@ -219,7 +220,8 @@ export class DiscountsService {
     hasCode?: boolean; // true → only coupons; false → only auto-apply
   }): Promise<PaginatedDiscounts> {
     const { page = 1, limit = 20, isActive, kind, hasCode } = query;
-    const filter: Record<string, any> = {};
+    // The special offer has its own screen.
+    const filter: Record<string, any> = { isFlashSale: { $ne: true } };
 
     if (isActive !== undefined) filter.isActive = isActive;
 
@@ -312,6 +314,93 @@ export class DiscountsService {
     await this.invalidateCache();
     this.logger.log('Discount updated', { id });
     return updated;
+  }
+
+  // ── The special offer (home page countdown box) ───────────────
+
+  /** The stored offer, visible or not (admin screen). */
+  async findFlashSale(): Promise<DiscountDocument | null> {
+    return this.discountModel
+      .findOne({ isFlashSale: true })
+      .select('-__v')
+      .lean<DiscountDocument>();
+  }
+
+  /** The offer as customers should see it right now, or null. */
+  async getLiveFlashSale(): Promise<DiscountDocument | null> {
+    const active = await this.getActiveDiscounts();
+    const now = new Date();
+    return (
+      active.find((d) => d.isFlashSale && isWithinDiscountWindow(d, now)) ??
+      null
+    );
+  }
+
+  /** Creates or updates the offer. Silent: no customer notification. */
+  async saveFlashSale(dto: FlashSaleDto): Promise<DiscountDocument> {
+    this.assertValueRules(dto.discountType, dto.value);
+    if (dto.isVisible) {
+      if (!dto.productIds.length && !dto.categoryIds.length)
+        throw new BadRequestException(
+          'برای نمایش فروش ویژه، حداقل یک محصول یا دسته‌بندی انتخاب کنید',
+        );
+      if (dto.endDate && new Date(dto.endDate) <= new Date())
+        throw new BadRequestException('زمان پایان باید در آینده باشد');
+    }
+
+    const data = {
+      title: dto.title,
+      description: dto.subtitle ?? '',
+      discountType: dto.discountType,
+      value: dto.value,
+      maxDiscountAmount: null,
+      startDate: null,
+      endDate: dto.endDate ? new Date(dto.endDate) : null,
+      isActive: dto.isVisible,
+      targetType: 'selection' as const,
+      productIds: dto.productIds.map((i) => new Types.ObjectId(i)),
+      targetIds: dto.categoryIds.map((i) => new Types.ObjectId(i)),
+      brandIds: [] as Types.ObjectId[],
+      code: null,
+      kind: null,
+      isFlashSale: true,
+    };
+
+    const existing = await this.findFlashSale();
+    const saved = existing
+      ? await this.discountModel
+          .findByIdAndUpdate(
+            existing._id,
+            { $set: data },
+            { new: true, runValidators: true },
+          )
+          .select('-__v')
+          .lean<DiscountDocument>()
+      : (await this.discountModel.create(data)).toObject();
+    await this.invalidateCache();
+    this.logger.log('Special offer saved', { visible: dto.isVisible });
+    return saved as DiscountDocument;
+  }
+
+  /** The product form's "include in the special offer" checkbox. */
+  async setFlashSaleProduct(
+    productId: string,
+    included: boolean,
+  ): Promise<void> {
+    this.assertId(productId);
+    const offer = await this.findFlashSale();
+    if (!offer)
+      throw new BadRequestException(
+        'اول در صفحه «فروش ویژه» عنوان و درصد تخفیف را تنظیم کنید',
+      );
+    const oid = new Types.ObjectId(productId);
+    await this.discountModel.updateOne(
+      { _id: offer._id },
+      included
+        ? { $addToSet: { productIds: oid } }
+        : { $pull: { productIds: oid } },
+    );
+    await this.invalidateCache();
   }
 
   // ── A product's own discount (edited from the product form) ───

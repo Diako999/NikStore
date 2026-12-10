@@ -107,6 +107,10 @@ export class SiteSettings {
   @Prop({ default: '' })
   heroImageLight: string;
 
+  // Big text over the home page photo; empty = the site name.
+  @Prop({ default: '' })
+  heroTitle: string;
+
   // ── SEO ───────────────────────────────────────────────────
   @Prop({ default: '' })
   description: string;

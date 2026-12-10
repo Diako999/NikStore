@@ -28,6 +28,7 @@ const routes = [
 
       { path: 'orders', name: 'orders', component: () => import('../views/orders/OrdersView.vue') },
       { path: 'orders/:id', name: 'order-detail', component: () => import('../views/orders/OrderDetailView.vue') },
+      { path: 'flash-sale', name: 'flash-sale', component: () => import('../views/flash-sale/FlashSaleView.vue') },
       { path: 'discounts', name: 'discounts', component: () => import('../views/discounts/DiscountsView.vue') },
       { path: 'banners', name: 'banners', component: () => import('../views/banners/BannersView.vue') },
       { path: 'popups', name: 'popups', component: () => import('../views/popups/PopupsView.vue') },

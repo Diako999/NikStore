@@ -20,7 +20,8 @@ defineProps({
 <style scoped>
 .trust-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column; /* however many items there are, they share the row evenly */
+  grid-auto-columns: 1fr;
   gap: 8px;
   margin: 0 18px;
 }
