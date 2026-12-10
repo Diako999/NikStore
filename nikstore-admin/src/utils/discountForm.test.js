@@ -37,9 +37,8 @@ describe('buildDiscountPayload', () => {
   it('"all" sends no targets and drops empty optional fields', () => {
     const p = buildDiscountPayload(form({ description: '  ', code: '', maxDiscountAmount: null }))
     expect(p).toMatchObject({ targetType: 'all', targetIds: [], brandIds: [], value: 20, isActive: true })
-    expect(p).not.toHaveProperty('code')
-    expect(p).not.toHaveProperty('startDate')
-    expect(p).not.toHaveProperty('maxDiscountAmount')
+    // sent as null so that clearing a field on an existing discount removes the stored value
+    expect(p).toMatchObject({ code: null, startDate: null, endDate: null, maxDiscountAmount: null, minOrderAmount: null, description: '' })
   })
   it('maps each kind of pick to the right id arrays (single kinds keep the original target types)', () => {
     const pr = buildDiscountPayload(form({ appliesToAll: false, productIds: [{ _id: 'p1' }, 'p2'] }))
@@ -143,5 +142,12 @@ describe("a product's own discount card", () => {
   it('the example uses the cheapest active variant', () => {
     expect(lowestVariantPrice([{ price: 300 }, { price: 200 }, { price: 100, isActive: false }])).toBe(200)
     expect(lowestVariantPrice([])).toBe(0)
+  })
+})
+
+describe('buildDiscountPayload: a fixed amount has no cap', () => {
+  it('drops a cap typed before switching from percentage to fixed', () => {
+    const p = buildDiscountPayload({ ...emptyDiscountForm(), title: 'x', discountType: 'fixed', value: 5000, maxDiscountAmount: 100 })
+    expect(p.maxDiscountAmount).toBeNull()
   })
 })

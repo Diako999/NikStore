@@ -12,6 +12,8 @@ describe('CreateBannerDto.ctaLink', () => {
     '/category/men?x=1',
     'https://example.com/a',
     undefined,
+    // what every banner without a link stores — rejecting it made those banners unsaveable
+    '',
   ])('accepts %s', async (link) => {
     expect(await errorsFor(link)).toHaveLength(0);
   });

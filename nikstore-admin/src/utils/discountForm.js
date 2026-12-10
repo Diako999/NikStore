@@ -75,7 +75,7 @@ export function buildDiscountPayload(f) {
 
   const payload = {
     title: f.title.trim(),
-    description: (f.description || '').trim() || undefined,
+    description: (f.description || '').trim(),
     discountType: f.discountType,
     value: Number(f.value),
     targetType,
@@ -84,12 +84,15 @@ export function buildDiscountPayload(f) {
     brandIds: [],
     productIds: [],
   }
-  if (f.maxDiscountAmount) payload.maxDiscountAmount = Number(f.maxDiscountAmount)
-  if (f.minOrderAmount) payload.minOrderAmount = Number(f.minOrderAmount)
+  // Optional fields are always sent: null removes the stored value. Leaving them out of an edit
+  // used to keep the old coupon code, cap or dates forever.
   const code = (f.code || '').trim()
-  if (code) payload.code = code.toUpperCase()
-  if (f.startDate) payload.startDate = startOfDayISO(f.startDate)
-  if (f.endDate) payload.endDate = endOfDayISO(f.endDate)
+  payload.code = code ? code.toUpperCase() : null
+  payload.maxDiscountAmount =
+    f.discountType === 'percentage' && f.maxDiscountAmount ? Number(f.maxDiscountAmount) : null
+  payload.minOrderAmount = f.minOrderAmount ? Number(f.minOrderAmount) : null
+  payload.startDate = f.startDate ? startOfDayISO(f.startDate) : null
+  payload.endDate = f.endDate ? endOfDayISO(f.endDate) : null
 
   // targetIds hold product ids ("products") or category ids (everything else).
   if (targetType === 'products') payload.targetIds = products

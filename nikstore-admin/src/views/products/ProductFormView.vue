@@ -23,7 +23,7 @@
           </div>
           <div class="product-form__row">
             <AdminSelect label="دسته‌بندی" v-model="form.category" placeholder="انتخاب دسته‌بندی" :options="categoryOptions" :error="errors.category" />
-            <AdminSelect label="برند" v-model="form.brand" placeholder="بدون برند" :options="brandOptions" />
+            <AdminSelect label="برند" v-model="form.brand" :options="brandOptions" />
           </div>
           <AdminTextarea label="توضیح کوتاه" v-model="form.shortDescription" :rows="2" placeholder="یک خط معرفی محصول برای لیست‌ها" />
           <AdminTextarea label="توضیحات کامل" v-model="form.description" :rows="6" placeholder="توضیحات کامل محصول" />
@@ -189,7 +189,10 @@ const categoryOptions = computed(() =>
     value: category._id,
   })),
 )
-const brandOptions = computed(() => brands.value.map((brand) => ({ label: brand.name, value: brand._id })))
+const brandOptions = computed(() => [
+  { label: 'بدون برند', value: '' },
+  ...brands.value.map((brand) => ({ label: brand.name, value: brand._id })),
+])
 
 function slugify(value) {
   return value
@@ -241,6 +244,9 @@ function buildPayload() {
         .map((a) => ({ key: a.key, value: a.value })),
     }
     if (variant._id) payload._id = variant._id
+    // The whole variant list is replaced on save, so carry over what this form has no field for.
+    if (variant.costPrice != null) payload.costPrice = variant.costPrice
+    if (variant.images?.length) payload.images = variant.images
     return payload
   })
 
@@ -248,11 +254,12 @@ function buildPayload() {
     name: form.name.trim(),
     slug: form.slug ? slugify(form.slug) : undefined,
     category: form.category,
-    brand: form.brand || undefined,
-    shortDescription: form.shortDescription || undefined,
-    description: form.description || undefined,
+    // null / '' on purpose: leaving a field out would keep the old value.
+    brand: form.brand || null,
+    shortDescription: form.shortDescription || '',
+    description: form.description || '',
     images: form.images,
-    thumbnail: form.images[0] || undefined,
+    thumbnail: form.images[0] || '',
     specs,
     variants,
     tags,

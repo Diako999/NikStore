@@ -238,12 +238,13 @@ async function handleSubmit() {
     const payload = {
       title: form.value.title,
       content: form.value.content,
-      excerpt: form.value.excerpt || undefined,
-      featuredImage: form.value.featuredImage || undefined,
+      // Empty strings are sent on purpose: leaving a field out would keep the old value.
+      excerpt: form.value.excerpt || '',
+      featuredImage: form.value.featuredImage || '',
       status: form.value.status,
       tags,
-      metaTitle: form.value.metaTitle || undefined,
-      metaDescription: form.value.metaDescription || undefined,
+      metaTitle: form.value.metaTitle || '',
+      metaDescription: form.value.metaDescription || '',
     }
     if (form.value.slug) payload.slug = form.value.slug
 

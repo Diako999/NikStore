@@ -93,8 +93,8 @@ async function fetchLogs() {
       notificationService.getBroadcastLogs({ limit: 20 }),
       notificationService.getSmsLogs({ limit: 20 }),
     ])
-    broadcastLogs.value = b.data?.items ?? b.data ?? []
-    smsLogs.value = s.data?.items ?? s.data ?? []
+    broadcastLogs.value = b.data?.logs ?? []
+    smsLogs.value = s.data?.logs ?? []
   } catch {
     broadcastLogs.value = []
     smsLogs.value = []

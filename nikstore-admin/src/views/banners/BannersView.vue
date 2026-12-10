@@ -93,6 +93,7 @@ import AppIcon from '../../components/icons/AppIcon.vue'
 import { bannerService } from '../../services/banner.service'
 import { uploadService } from '../../services/upload.service'
 import { toast } from '../../composables/useToast'
+import { formFromRecord } from '../../utils/formState'
 
 const columns = [
   { key: 'title', label: 'عنوان' },
@@ -154,7 +155,7 @@ function openCreate() {
 
 function openEdit(row) {
   editing.value = row
-  form.value = { ...emptyForm(), ...row }
+  form.value = formFromRecord(emptyForm(), row)
   modalOpen.value = true
 }
 

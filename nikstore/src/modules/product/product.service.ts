@@ -782,8 +782,7 @@ export class ProductService {
     if (dto.category) updateData.category = new Types.ObjectId(dto.category);
     if (dto.brand && Types.ObjectId.isValid(dto.brand))
       updateData.brand = new Types.ObjectId(dto.brand);
-    else if (dto.brand === '' || dto.brand === null)
-      updateData.brand = undefined;
+    else if (dto.brand === '' || dto.brand === null) updateData.brand = null;
 
     if (dto.variants)
       Object.assign(updateData, this.calcDenormalized(dto.variants));

@@ -6,6 +6,7 @@ import {
   IsIn,
   MaxLength,
   Matches,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateBannerDto {
@@ -18,7 +19,8 @@ export class CreateBannerDto {
   @IsOptional() @IsString() @MaxLength(40) cta?: string;
   // A path on this site ("/products", not protocol-relative "//host") or an https URL.
   // Anything else (javascript:, data:, http:) would end up in a clickable link on the storefront.
-  @IsOptional()
+  // Empty is fine: the storefront then sends the button to the product list.
+  @ValidateIf((o: CreateBannerDto) => !!o.ctaLink)
   @IsString()
   @MaxLength(200)
   @Matches(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, {

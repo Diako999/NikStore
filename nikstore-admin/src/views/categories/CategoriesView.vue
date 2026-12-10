@@ -33,7 +33,7 @@
     <AdminModal v-model="modalOpen" :title="editing ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'">
       <form class="categories__form" @submit.prevent="submit">
         <AdminInput v-model="form.name" label="نام" />
-        <AdminSelect v-model="form.parent" label="دسته والد" :options="parentOptions" placeholder="بدون والد" />
+        <AdminSelect v-model="form.parent" label="دسته والد" :options="parentOptions" />
         <AdminSelect v-model="form.gender" label="جنسیت" :options="genderOptions" />
         <AdminTextarea v-model="form.description" label="توضیحات" :rows="3" />
         <label class="categories__checkbox">
@@ -157,7 +157,7 @@ async function submit() {
 
   saving.value = true
   try {
-    const payload = { ...form.value, name, parent: form.value.parent || undefined }
+    const payload = { ...form.value, name, parent: form.value.parent || null } // null = top level
     if (editing.value) await categoryService.update(editing.value._id, payload)
     else await categoryService.create(payload)
     modalOpen.value = false

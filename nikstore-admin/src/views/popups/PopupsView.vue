@@ -82,6 +82,7 @@ import AdminConfirm from '../../components/common/AdminConfirm.vue'
 import { popupService } from '../../services/popup.service'
 import { toast } from '../../composables/useToast'
 import { uploadService } from '../../services/upload.service'
+import { formFromRecord } from '../../utils/formState'
 
 const columns = [
   { key: 'title', label: 'عنوان' },
@@ -141,7 +142,7 @@ function openCreate() {
 
 function openEdit(row) {
   editing.value = row
-  form.value = { ...emptyForm(), ...row }
+  form.value = formFromRecord(emptyForm(), row)
   modalOpen.value = true
 }
 

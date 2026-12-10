@@ -70,6 +70,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import { pageService } from '../../services/page.service'
 import { toast } from '../../composables/useToast'
+import { formFromRecord } from '../../utils/formState'
 
 const route = useRoute()
 const router = useRouter()
@@ -100,7 +101,7 @@ async function loadPage() {
   if (!isEdit.value) return
   try {
     const { data } = await pageService.getAdminDetail(route.params.id)
-    form.value = { ...emptyForm(), ...data }
+    form.value = formFromRecord(emptyForm(), data)
   } catch {
     loadError.value = 'بارگذاری صفحه با خطا مواجه شد'
   }

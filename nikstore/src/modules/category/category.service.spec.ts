@@ -173,6 +173,31 @@ describe('CategoryService', () => {
       await service.update(mockId, { name: 'تبلت' });
       expect(model.findByIdAndUpdate).toHaveBeenCalled();
     });
+
+    const savedUpdate = () =>
+      (model.findByIdAndUpdate.mock.calls.at(-1) as unknown[])[1] as {
+        $set: { slug?: string; parent?: unknown };
+      };
+
+    it('keeps the web address when the form is saved without renaming', async () => {
+      const cat = mockCat({ name: 'زنانه', slug: 'women' });
+      model.findById.mockReturnValue(Promise.resolve(cat));
+      model.findByIdAndUpdate.mockReturnValue(selectLean(cat));
+
+      await service.update(mockId, { name: 'زنانه' });
+
+      expect(savedUpdate().$set).not.toHaveProperty('slug');
+    });
+
+    it('moves a category back to the top level when parent is null', async () => {
+      const cat = mockCat({ name: 'x', slug: 'x' });
+      model.findById.mockReturnValue(Promise.resolve(cat));
+      model.findByIdAndUpdate.mockReturnValue(selectLean(cat));
+
+      await service.update(mockId, { parent: null as unknown as string });
+
+      expect(savedUpdate().$set.parent).toBeNull();
+    });
   });
 
   describe('remove', () => {

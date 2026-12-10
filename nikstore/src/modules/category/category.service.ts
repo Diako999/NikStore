@@ -314,11 +314,15 @@ export class CategoryService {
       }
     }
 
-    if (dto.slug || dto.name) {
-      const base = dto.slug
-        ? this.makeSlug(dto.slug)
-        : this.makeSlug(dto.name ?? existing.name);
+    // The web address only changes when a new one is typed or the category is renamed. The admin
+    // form always sends the name, so rebuilding it on every save turned "women" into "znanh".
+    const newSlug = !!dto.slug && dto.slug !== existing.slug;
+    const renamed = !!dto.name && dto.name.trim() !== existing.name;
+    if (newSlug || renamed) {
+      const base = this.makeSlug(newSlug ? dto.slug! : dto.name!);
       updateData.slug = await this.resolveUniqueSlug(base, id);
+    } else {
+      delete updateData.slug;
     }
 
     const updated = await this.catModel
