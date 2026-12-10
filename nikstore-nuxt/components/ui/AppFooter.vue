@@ -1,5 +1,5 @@
 <template>
-  <footer class="footer">
+  <footer class="footer" :class="{ 'footer--flush': route.path === '/' }">
     <div class="footer__brand">
       <img :src="logoSrc" :alt="settings.siteName" class="footer__logo" />
       <p v-if="settings.footerTagline || settings.tagline" class="footer__tagline">
@@ -36,6 +36,7 @@
 import { computed } from 'vue'
 import { safeLink, telHref } from '~/utils/safeLink'
 
+const route = useRoute()
 const { settings } = useSiteSettings()
 const { mode } = useTheme()
 const defaultLogo = computed(() => (mode.value === 'light' ? '/images/logo-dark.png' : '/images/logo-white.png'))
@@ -100,8 +101,17 @@ const socialLinks = computed(() => {
   gap: 16px;
   text-align: center;
   border-radius: 0;
-  background: var(--glass);
-  border-top: 1px solid var(--glass-border);
+  /* no dividing line: the footer fades in from whatever is above it */
+  background: linear-gradient(to bottom, transparent, var(--glass) 72px);
+}
+/* Home page: the content sheet runs straight into the footer, so start from the sheet's own tone. */
+.footer--flush {
+  margin-top: 0;
+  padding-top: 0; /* the sheet's bottom padding is already the standard gap */
+  background: linear-gradient(to bottom, var(--glass-strong), var(--glass) 96px);
+  /* same colour boost as the sheet above (no blur: a second blur layer leaves a faint edge) */
+  backdrop-filter: saturate(160%);
+  -webkit-backdrop-filter: saturate(160%);
 }
 
 .footer__contact { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; line-height: 1.9; color: var(--text-secondary); }

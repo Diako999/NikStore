@@ -369,7 +369,11 @@ const trustItems = [
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   padding-top: 18px;
   transition: border-radius .15s ease-out;
+  /* The one space between every block on the home page. */
+  --section-gap: 32px;
+  padding-bottom: var(--section-gap);
 }
+.sheet :deep(.search-bar) { margin-bottom: var(--section-gap); }
 
 .scroll-progress {
   position: absolute;
@@ -412,15 +416,11 @@ const trustItems = [
   text-shadow: 0 2px 16px rgba(0, 0, 0, .5);
 }
 
-.section { margin-bottom: 26px; }
-.section--tight {
-  /* Trust strip has no SectionHead above it, unlike every other section —
-     without a heading's own margin to read as a "breather", the standard
-     26px gap alone looks visually tighter than the rest of the page's
-     rhythm. A bit of extra top margin restores the same perceived spacing. */
-  margin-top: 14px;
-  margin-bottom: 0;
-}
+.section { display: flow-root; margin: 0 0 var(--section-gap); }
+/* The last block: the sheet's own bottom padding provides the space below it. */
+/* The trust icons sit in 40px boxes with ~10px of air above them; pull that back so the visible
+   gap matches the others. */
+.section--tight { margin: -10px 0 0; }
 
 .flash-t1 { font-size: 14px; font-weight: 700; margin-bottom: 3px; color: #fff; }
 [data-theme='light'] .flash-t1 { color: var(--text-primary); }
@@ -428,11 +428,15 @@ const trustItems = [
 [data-theme='light'] .flash-t2 { color: var(--text-secondary); }
 
 
+/* A sideways-scrolling row clips whatever leaves its box, which cut the card shadows into a hard
+   line under the row. The padding gives the shadows room; the equal negative margin takes that room
+   back out of the layout, so spacing is unaffected. */
 .row-scroll {
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding: 2px 18px 8px;
+  padding: 16px 18px 44px;
+  margin: -16px 0 -44px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
