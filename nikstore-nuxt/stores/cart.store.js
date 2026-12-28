@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { defineStore, skipHydrate } from 'pinia'
 import { ref, computed, watch } from 'vue'
 
 const STORAGE_KEY = 'nikstore-cart'
@@ -24,11 +24,27 @@ function loadPersisted() {
 }
 
 // Guest-friendly cart: lives in localStorage, one line per product + variant.
+//
+// The saved lines are NOT read while the store is created. On a server-rendered page Pinia
+// restores the server's state (an empty cart) over whatever the store starts with, and the
+// watcher below would then save that empty cart over the customer's real one — so closing the
+// browser and coming back lost everything. Instead the store starts empty (which also matches
+// the server HTML, so hydration is clean), `items` opts out of that restore with skipHydrate,
+// and plugins/00.persisted-stores.client.ts calls loadFromStorage() once the page is hydrated.
+// Nothing is written back until the saved lines have been read.
 export const useCartStore = defineStore('cart', () => {
-  const items = ref(loadPersisted())
+  const items = ref([])
+  let loaded = false
+
+  function loadFromStorage() {
+    if (loaded) return
+    loaded = true
+    if (!items.value.length) items.value = loadPersisted()
+  }
 
   if (typeof window !== 'undefined') {
     watch(items, (val) => {
+      if (!loaded) return
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
       } catch {
@@ -44,6 +60,7 @@ export const useCartStore = defineStore('cart', () => {
 
   function addItem({ productId, variantId, name, image, price, slug, variant = null, qty = 1 }) {
     if (!productId || !variantId) return
+    loadFromStorage()
     const existing = items.value.find((i) => sameLine(i, productId, variantId))
     if (existing) {
       existing.qty += qty
@@ -53,6 +70,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   function removeItem(productId, variantId) {
+    loadFromStorage()
     items.value = items.value.filter((i) => !sameLine(i, productId, variantId))
   }
 
@@ -64,6 +82,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   function clear() {
+    loaded = true
     items.value = []
   }
 
@@ -104,7 +123,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   return {
-    items, totalCount, totalPrice, priceChanges,
-    addItem, removeItem, updateQty, clear, refreshPrices, dismissPriceChanges,
+    items: skipHydrate(items), totalCount, totalPrice, priceChanges,
+    loadFromStorage, addItem, removeItem, updateQty, clear, refreshPrices, dismissPriceChanges,
   }
 })

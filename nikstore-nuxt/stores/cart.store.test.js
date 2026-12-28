@@ -11,7 +11,9 @@ async function freshStore(seed) {
   globalThis.window = { localStorage: fakeStorage(seed) }
   setActivePinia(createPinia())
   const { useCartStore } = await import('~/stores/cart.store')
-  return useCartStore()
+  const cart = useCartStore()
+  cart.loadFromStorage() // what plugins/00.persisted-stores.client.ts does once the page has hydrated
+  return cart
 }
 
 const shorts = (over = {}) => ({
@@ -147,5 +149,31 @@ describe('cart store — live price refresh', () => {
     await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 2 }]))
     cart.dismissPriceChanges()
     expect(cart.priceChanges).toEqual([])
+  })
+
+  it('keeps the saved cart when the server-rendered (empty) state is restored over the store', async () => {
+    vi.resetModules()
+    const saved = [shorts()]
+    globalThis.window = { localStorage: fakeStorage({ 'nikstore-cart': JSON.stringify(saved) }) }
+    const pinia = createPinia()
+    pinia.state.value.cart = { items: [] } // what the SSR payload restores on a server-rendered page
+    setActivePinia(pinia)
+    const { useCartStore } = await import('~/stores/cart.store')
+    const cart = useCartStore()
+    await Promise.resolve() // let the watcher run
+    expect(JSON.parse(window.localStorage.getItem('nikstore-cart'))).toEqual(saved) // not overwritten with []
+    cart.loadFromStorage()
+    expect(cart.items).toHaveLength(1)
+    expect(cart.totalCount).toBe(1)
+  })
+
+  it('adding before the saved lines were read does not drop them', async () => {
+    vi.resetModules()
+    globalThis.window = { localStorage: fakeStorage({ 'nikstore-cart': JSON.stringify([shorts()]) }) }
+    setActivePinia(createPinia())
+    const { useCartStore } = await import('~/stores/cart.store')
+    const cart = useCartStore()
+    cart.addItem(shorts({ productId: 'p2', variantId: 'v2', slug: 'tee' }))
+    expect(cart.items.map((i) => i.productId)).toEqual(['p1', 'p2'])
   })
 })

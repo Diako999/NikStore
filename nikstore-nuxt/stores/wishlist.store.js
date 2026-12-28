@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { defineStore, skipHydrate } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { wishlistService } from '~/services/wishlist.service'
 import { useAuthStore } from '~/stores/auth.store'
@@ -24,15 +24,25 @@ function loadPersisted() {
 // On login, mergeIntoAccount() pushes the guest ids to the account once, clears
 // the local copy, then loads the server list.
 export const useWishlistStore = defineStore('wishlist', () => {
-  const ids = ref(loadPersisted())
+  // Starts empty and reads localStorage via loadFromStorage() once the page has hydrated — see
+  // the note in cart.store.js (server-rendered state used to overwrite the saved favorites).
+  const ids = ref([])
+  let loaded = false
   // Bumped on logout so in-flight sync/merge/toggle responses from the previous
   // session can't write one account's favorites into the next (or guest) state.
   let session = 0
 
   const loggedIn = () => useAuthStore().isLoggedIn
 
+  function loadFromStorage() {
+    if (loaded) return
+    loaded = true
+    if (!loggedIn() && !ids.value.length) ids.value = loadPersisted()
+  }
+
   if (typeof window !== 'undefined') {
     watch(ids, (val) => {
+      if (!loaded) return
       if (loggedIn()) return // server mode — never persist account favorites locally
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
     }, { deep: true })
@@ -51,6 +61,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   }
 
   async function toggle(productId) {
+    loadFromStorage()
     if (!loggedIn()) {
       flipLocal(productId)
       return
@@ -88,6 +99,8 @@ export const useWishlistStore = defineStore('wishlist', () => {
   // flips state, so blindly calling it on an id the account already has would
   // remove it.
   async function mergeIntoAccount() {
+    loaded = true
+    ids.value = ids.value.length ? ids.value : loadPersisted()
     const startedIn = session
     const localIds = ids.value.slice()
     await Promise.all(localIds.map(async (id) => {
@@ -106,10 +119,11 @@ export const useWishlistStore = defineStore('wishlist', () => {
   // On logout, drop the account's favorites from memory and go back to the
   // (empty) guest list.
   function resetToGuest() {
+    loaded = true
     session++
     ids.value = []
     try { window.localStorage.removeItem(STORAGE_KEY) } catch {}
   }
 
-  return { ids, count, isWishlisted, toggle, sync, mergeIntoAccount, resetToGuest }
+  return { ids: skipHydrate(ids), count, loadFromStorage, isWishlisted, toggle, sync, mergeIntoAccount, resetToGuest }
 })
