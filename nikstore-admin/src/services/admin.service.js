@@ -6,6 +6,7 @@ export const adminService = {
   getOrderStats: (params) => http.get('/admin/stats/orders', { params }),
   getRecentOrders: (params) => http.get('/admin/stats/recent-orders', { params }),
   getLowStockProducts: (params) => http.get('/admin/products/low-stock', { params }),
+  getVisitStats: (params) => http.get('/analytics/admin/visits', { params }),
   getTopSellingProducts: (params) => http.get('/admin/products/top-selling', { params }),
 
   // ── Admin/manager accounts ───────────────────────────────────
