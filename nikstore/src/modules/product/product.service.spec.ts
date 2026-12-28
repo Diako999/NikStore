@@ -912,6 +912,30 @@ describe('ProductService', () => {
     });
   });
 
+  describe('adminFindAll — search', () => {
+    it('matches the name, tags and the SKU of any variant (typed with Persian digits too)', async () => {
+      const chain: Record<string, jest.Mock> = {};
+      for (const m of ['select', 'populate', 'sort', 'skip', 'limit']) {
+        chain[m] = jest.fn().mockReturnValue(chain);
+      }
+      chain.lean = jest.fn().mockResolvedValue([]);
+      (model.find as jest.Mock).mockReturnValueOnce(chain);
+      (model as unknown as { countDocuments: jest.Mock }).countDocuments = jest
+        .fn()
+        .mockResolvedValue(0);
+
+      await service.adminFindAll({ search: 'NK-۱۰۲' });
+      const findMock = model.find as jest.Mock<unknown, [unknown]>;
+      const filter = findMock.mock.calls[0][0] as {
+        $or: Record<string, unknown>[];
+      };
+      expect(filter.$or).toHaveLength(3);
+      const skuRegex = filter.$or[2]['variants.sku'] as RegExp;
+      expect(skuRegex.test('nk-102')).toBe(true);
+      expect(skuRegex.test('other')).toBe(false);
+    });
+  });
+
   describe('findAll — ids filter', () => {
     const a = '6af35f6336b61e385d0fefb4';
     const b = '6af35f6336b61e385d0fefb5';

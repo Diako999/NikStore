@@ -82,7 +82,7 @@
         <AdminButton variant="secondary" size="sm" icon="plus" @click="addPermission">افزودن</AdminButton>
       </div>
       <template #footer>
-        <AdminButton variant="secondary" size="sm" @click="permissionsOpen = false">انصراف</AdminButton>
+        <AdminButton variant="cancel" size="sm" @click="permissionsOpen = false">انصراف</AdminButton>
         <AdminButton variant="primary" size="sm" :loading="savingPermissions" @click="savePermissions">
           ذخیره
         </AdminButton>

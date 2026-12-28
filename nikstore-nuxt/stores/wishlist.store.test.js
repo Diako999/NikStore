@@ -104,4 +104,18 @@ describe('wishlist store', () => {
     await pending
     expect(s.ids).toEqual([])
   })
+
+  it('keeps saved guest favorites when the server-rendered (empty) state is restored over the store', async () => {
+    vi.resetModules()
+    window.localStorage.setItem('nikstore-wishlist', JSON.stringify(['p9']))
+    const pinia = createPinia()
+    pinia.state.value.wishlist = { ids: [] }
+    setActivePinia(pinia)
+    const { useWishlistStore } = await import('~/stores/wishlist.store')
+    const s = useWishlistStore()
+    await nextTick()
+    expect(JSON.parse(window.localStorage.getItem('nikstore-wishlist'))).toEqual(['p9'])
+    s.loadFromStorage()
+    expect(s.ids).toEqual(['p9'])
+  })
 })

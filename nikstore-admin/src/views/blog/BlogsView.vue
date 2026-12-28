@@ -56,7 +56,7 @@
             <router-link :to="`/blog/${row._id}/edit`">
               <AdminButton variant="ghost" size="sm" icon="edit">ویرایش</AdminButton>
             </router-link>
-            <AdminButton variant="ghost" size="sm" icon="trash" @click="confirmDelete(row)">
+            <AdminButton variant="cancel" size="sm" icon="trash" @click="confirmDelete(row)">
               حذف
             </AdminButton>
           </div>

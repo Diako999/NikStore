@@ -192,11 +192,13 @@ async function goRubika() {
 .pay-dialog__cancel {
   display: block;
   margin: 14px auto 0;
-  padding: 6px 14px;
+  padding: 8px 22px;
   font-size: 12.5px;
-  color: var(--text-secondary);
-  background: none;
-  border: 0;
+  font-weight: 700;
+  color: var(--cancel-text);
+  background: var(--cancel-bg);
+  border: 1px solid var(--cancel-border);
+  border-radius: 999px;
   cursor: pointer;
 }
 </style>

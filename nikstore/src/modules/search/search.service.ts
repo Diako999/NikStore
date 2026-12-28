@@ -14,6 +14,7 @@ import {
 } from '../category/entities/category.schema';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { AppLoggerService } from '../../common/logger/app-logger.service';
+import { skuRegex } from '../../common/utils/sku-search';
 
 const HISTORY_KEY = (uid: string) => `search:history:${uid}`;
 const HISTORY_MAX = 10;
@@ -70,6 +71,8 @@ export class SearchService {
         { shortDescription: { $regex: regex } },
         { tags: { $elemMatch: { $regex: regex } } },
         { description: { $regex: regex } },
+        // the SKU the admin set on a variant (کد انبار)
+        { variants: { $elemMatch: { sku: skuRegex(term), isActive: true } } },
       ];
     }
 
@@ -161,7 +164,7 @@ export class SearchService {
 
     this.logger.log(`suggest: q="${term}"`);
 
-    const cacheKey = `search:suggest:v2:${term.toLowerCase()}`;
+    const cacheKey = `search:suggest:v3:${term.toLowerCase()}`;
 
     // Redis is optional — failure must never break search
     try {
@@ -180,7 +183,15 @@ export class SearchService {
 
     const [productDocs, categoryDocs] = await Promise.all([
       this.productModel
-        .find({ name: regex, status: ProductStatus.ACTIVE })
+        .find({
+          status: ProductStatus.ACTIVE,
+          $or: [
+            { name: regex },
+            {
+              variants: { $elemMatch: { sku: skuRegex(term), isActive: true } },
+            },
+          ],
+        })
         .select('name slug')
         .limit(5)
         .lean(),

@@ -197,10 +197,20 @@ describe('SearchService', () => {
     it('adds a case-insensitive regex $or match when q is provided', async () => {
       await service.search({ q: 'سامسونگ' });
       const callArg = productModel.find.mock.calls[0][0] as SearchFilterArg;
-      expect(callArg.$or).toHaveLength(4);
+      expect(callArg.$or).toHaveLength(5);
       const nameClause = callArg.$or?.[0] as { name: { $regex: RegExp } };
       expect(nameClause.name.$regex.source).toBe('سامسونگ');
       expect(nameClause.name.$regex.flags).toBe('i');
+    });
+
+    it('also matches the SKU of an active variant', async () => {
+      await service.search({ q: 'NK-۱۰۲' });
+      const callArg = productModel.find.mock.calls[0][0] as SearchFilterArg;
+      const skuClause = callArg.$or?.[4] as {
+        variants: { $elemMatch: { sku: RegExp; isActive: boolean } };
+      };
+      expect(skuClause.variants.$elemMatch.isActive).toBe(true);
+      expect(skuClause.variants.$elemMatch.sku.test('nk-102')).toBe(true);
     });
 
     it('filters by inStock', async () => {
@@ -259,11 +269,11 @@ describe('SearchService', () => {
       expect(redis.setex).toHaveBeenCalled();
     });
 
-    it('uses v2 cache key to avoid collisions with old string[] cache', async () => {
+    it('uses v3 cache key to avoid collisions with old string[] cache', async () => {
       redis.get.mockResolvedValue(null);
       await service.suggest('test');
       const cacheKey = redis.get.mock.calls[0][0];
-      expect(cacheKey).toContain('v2');
+      expect(cacheKey).toContain('v3');
     });
 
     it('returns empty products and categories when DB has no matches', async () => {
@@ -313,8 +323,19 @@ describe('SearchService', () => {
       redis.get.mockResolvedValue(null);
       await service.suggest('a+b');
       const callArg = productModel.find.mock.calls[0][0] as SearchFilterArg;
-      const regexArg = callArg.name as RegExp;
-      expect(regexArg.source).toBe('a\\+b');
+      const nameClause = callArg.$or?.[0] as { name: RegExp };
+      expect(nameClause.name.source).toBe('a\\+b');
+    });
+
+    it('also suggests products whose active variant SKU matches', async () => {
+      redis.get.mockResolvedValue(null);
+      await service.suggest('NK-۱۰۲');
+      const callArg = productModel.find.mock.calls[0][0] as SearchFilterArg;
+      const skuClause = callArg.$or?.[1] as {
+        variants: { $elemMatch: { sku: RegExp; isActive: boolean } };
+      };
+      expect(skuClause.variants.$elemMatch.isActive).toBe(true);
+      expect(skuClause.variants.$elemMatch.sku.test('NK-102')).toBe(true);
     });
   });
 

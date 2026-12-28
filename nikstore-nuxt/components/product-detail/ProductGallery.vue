@@ -3,7 +3,15 @@
     <div class="gallery__main">
       <div ref="trackRef" class="gallery__track" @scroll="onScroll">
         <div v-for="(img, i) in images" :key="i" class="gallery__slide">
-          <img v-if="img" :src="img" :alt="alt" loading="lazy">
+          <button
+            v-if="img"
+            type="button"
+            class="gallery__zoom"
+            :aria-label="`بزرگ‌نمایی تصویر ${i + 1}`"
+            @click="openViewer(i)"
+          >
+            <img :src="img" :alt="alt" loading="lazy" draggable="false">
+          </button>
           <div v-else class="gallery__fallback" />
         </div>
       </div>
@@ -26,11 +34,20 @@
         <div v-else class="gallery__fallback" />
       </button>
     </div>
+
+    <ImageLightbox
+      :open="viewerOpen"
+      :images="viewerImages"
+      :start-index="viewerStart"
+      :alt="alt"
+      @close="closeViewer"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import ImageLightbox from '~/components/product-detail/ImageLightbox.vue'
 
 const props = defineProps({
   images: { type: Array, default: () => [] },
@@ -58,6 +75,24 @@ function scrollTo(i) {
   if (!el) return
   el.scrollTo({ left: dirSign(el) * el.clientWidth * i, behavior: 'smooth' })
   active.value = i
+}
+
+// Tapping a photo opens it full screen, where it can be zoomed (the page itself can't be).
+const viewerOpen = ref(false)
+const viewerStart = ref(0)
+// the fallback (no image) slides can't be viewed, so index into the real ones only
+const viewerImages = computed(() => props.images.filter(Boolean))
+
+function openViewer(i) {
+  viewerStart.value = props.images.slice(0, i).filter(Boolean).length
+  viewerOpen.value = true
+}
+
+function closeViewer(lastIndex) {
+  viewerOpen.value = false
+  // bring the page gallery to the photo that was being looked at
+  const real = props.images.map((img, i) => (img ? i : -1)).filter((i) => i >= 0)
+  if (Number.isInteger(lastIndex) && real[lastIndex] !== undefined) scrollTo(real[lastIndex])
 }
 
 // Reset to the first slide when the image set changes (e.g. variant switch)
@@ -90,6 +125,16 @@ watch(() => props.images, () => {
   aspect-ratio: 1 / 1.05;
 }
 .gallery__slide img { width: 100%; height: 100%; object-fit: cover; }
+.gallery__zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.gallery__zoom:focus-visible { outline: 2px solid var(--brand-light); outline-offset: -3px; }
 .gallery__fallback {
   width: 100%;
   height: 100%;

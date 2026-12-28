@@ -1,4 +1,5 @@
 import { escapeRegex } from '../../common/utils/escape-regex';
+import { skuRegex } from '../../common/utils/sku-search';
 import {
   BadRequestException,
   Injectable,
@@ -640,6 +641,7 @@ export class ProductService {
       filter.$or = [
         { name: { $regex: escapeRegex(search), $options: 'i' } },
         { tags: { $regex: escapeRegex(search), $options: 'i' } },
+        { 'variants.sku': skuRegex(search) },
       ];
 
     const sortMap: Record<string, Record<string, SortOrder>> = {

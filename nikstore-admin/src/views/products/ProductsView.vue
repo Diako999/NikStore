@@ -12,15 +12,24 @@
     <AdminCard flush>
       <AdminTable :columns="columns" :rows="products" :loading="loading">
         <template #cell-thumbnail="{ row }">
-          <img
-            v-if="row.thumbnail || row.images?.[0]"
-            :src="row.thumbnail || row.images[0]"
-            class="products-view__thumb"
-            :alt="row.name"
+          <a
+            v-if="row.slug"
+            :href="storefrontProductUrl(row.slug)"
+            target="_blank"
+            rel="noopener"
+            class="products-view__thumb-link"
+            :title="'مشاهده در سایت: ' + row.name"
           >
-          <div v-else class="products-view__thumb products-view__thumb--empty">
-            <AppIcon name="image" :size="16" />
-          </div>
+            <img
+              v-if="row.thumbnail || row.images?.[0]"
+              :src="row.thumbnail || row.images[0]"
+              class="products-view__thumb"
+              :alt="row.name"
+            >
+            <div v-else class="products-view__thumb products-view__thumb--empty">
+              <AppIcon name="image" :size="16" />
+            </div>
+          </a>
         </template>
         <template #cell-name="{ row }">
           <div class="products-view__name">{{ row.name }}</div>
@@ -68,7 +77,7 @@
         </label>
         <div class="products-view__dup-actions">
           <AdminButton :loading="duplicating" @click="handleDuplicate">ساخت کپی و ویرایش</AdminButton>
-          <AdminButton variant="secondary" :disabled="duplicating" @click="dupOpen = false">انصراف</AdminButton>
+          <AdminButton variant="cancel" :disabled="duplicating" @click="dupOpen = false">انصراف</AdminButton>
         </div>
       </div>
     </AdminModal>
@@ -100,6 +109,7 @@ import { productService } from '../../services/product.service'
 import { categoryService } from '../../services/category.service'
 import { formatPrice, formatNumber } from '../../utils/format'
 import { toast } from '../../composables/useToast'
+import { storefrontProductUrl } from '../../utils/storefront'
 
 const router = useRouter()
 
@@ -242,6 +252,8 @@ onMounted(() => {
   font-weight: 700;
   color: var(--text-primary);
 }
+.products-view__thumb-link { display: block; width: 40px; height: 40px; border-radius: 8px; }
+.products-view__thumb-link:hover .products-view__thumb { filter: brightness(1.08); outline: 2px solid var(--brand-light, #6EB082); }
 .products-view__thumb {
   width: 40px;
   height: 40px;

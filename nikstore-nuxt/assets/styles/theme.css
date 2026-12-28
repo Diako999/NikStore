@@ -14,6 +14,10 @@
   --text-secondary: #C3D2C7;
   --text-disabled: #9AABA0; /* hints/placeholders — ~6:1 on the dark page (was 3.5:1) */
   --danger-text: #E8848C; /* error text — 7.3:1 on the dark page */
+  /* Cancel / remove buttons are red, approve / save buttons green (--brand) — on every screen. */
+  --cancel-text: #FF8A84;
+  --cancel-bg: rgba(239, 68, 68, .14);
+  --cancel-border: rgba(239, 68, 68, .55);
   --glass: rgba(255, 255, 255, .10);
   --glass-strong: rgba(255, 255, 255, .16);
   --glass-border: rgba(255, 255, 255, .22);
@@ -36,6 +40,9 @@
   --text-secondary: #5C6B62;
   --text-disabled: #5F6D64; /* hints/placeholders: 4.9:1 on the cream page (was 2.3:1) */
   --danger-text: #B42318;   /* error text — 6:1 on cream (the dark-theme red was 2.4:1) */
+  --cancel-text: #B42318;
+  --cancel-bg: rgba(220, 38, 38, .08);
+  --cancel-border: rgba(220, 38, 38, .5);
   --glass: rgba(255, 255, 255, .52);
   --glass-strong: rgba(255, 255, 255, .72);
   --glass-border: rgba(255, 255, 255, .85);
@@ -52,6 +59,11 @@
 
 html,
 body {
+  /* No pinch-zoom or double-tap-zoom of the page; panning/scrolling still works. The product photo
+     viewer opts back in on its own element (touch-action: none + its own gesture handling). */
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--page-bg);
   background-attachment: fixed;
   background-size: cover;

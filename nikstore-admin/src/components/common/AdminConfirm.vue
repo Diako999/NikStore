@@ -2,7 +2,7 @@
   <AdminModal v-model="open" :title="title" width="400px" :close-on-backdrop="!loading">
     <p class="admin-confirm__message">{{ message }}</p>
     <template #footer>
-      <AdminButton variant="secondary" size="sm" :disabled="loading" @click="handleCancel">
+      <AdminButton variant="cancel" size="sm" :disabled="loading" @click="handleCancel">
         {{ cancelText }}
       </AdminButton>
       <AdminButton

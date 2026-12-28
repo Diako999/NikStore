@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '~/components/icons/AppIcon.vue'
 import AddressCard from '~/components/checkout/AddressCard.vue'
@@ -123,6 +123,8 @@ const auth = useAuthStore()
 // The auth plugin restores the session before this page renders, so this is accurate.
 const isGuest = computed(() => !auth.isLoggedIn)
 const guestForm = reactive(loadGuestProfile())
+// Keep what a guest has typed so far, so closing the browser mid-checkout doesn't mean retyping it all.
+watch(guestForm, () => { if (isGuest.value) saveGuestProfile(guestForm) }, { deep: true })
 const router = useRouter()
 
 const loading = ref(true)
@@ -169,6 +171,7 @@ async function loadAddresses() {
 }
 
 async function init() {
+  cartStore.loadFromStorage() // no-op once loaded; guards a direct landing on this page
   if (!cartStore.items.length) {
     router.replace('/cart')
     return

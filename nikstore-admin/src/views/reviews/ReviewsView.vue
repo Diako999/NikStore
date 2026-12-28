@@ -45,7 +45,7 @@
             >
               رد
             </AdminButton>
-            <AdminButton variant="ghost" size="sm" icon="trash" @click="confirmDelete(row)">حذف</AdminButton>
+            <AdminButton variant="cancel" size="sm" icon="trash" @click="confirmDelete(row)">حذف</AdminButton>
           </div>
         </template>
         <template #empty>نظری برای نمایش وجود ندارد</template>

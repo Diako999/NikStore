@@ -309,12 +309,12 @@ function formatDate(value) {
   flex: 1;
   padding: 12px;
   border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
+  border: 1px solid var(--cancel-border);
+  color: var(--cancel-text);
   font-weight: 700;
   font-size: 13px;
   font-family: inherit;
-  background: transparent;
+  background: var(--cancel-bg);
   cursor: pointer;
 }
 .btn-danger {

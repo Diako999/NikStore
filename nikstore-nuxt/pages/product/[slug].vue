@@ -370,13 +370,13 @@ useSeoMeta({
 
 <style scoped>
 .product-page__topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  /* Not sticky: back + favorite sit at the top beside the theme toggle and scroll away with the
+     page, like it does — nothing floats over the product while reading. */
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* leave room for the fixed ThemeToggle (42px + 14px offset) at the inline-end corner */
+  /* leave room for the ThemeToggle (42px + 14px offset) at the inline-end corner */
   padding: 14px 18px;
   padding-inline-end: 68px;
 }

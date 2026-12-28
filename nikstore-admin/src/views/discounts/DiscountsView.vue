@@ -28,7 +28,7 @@
         <template #cell-actions="{ row }">
           <div class="discounts__row-actions">
             <AdminButton variant="ghost" size="sm" icon="edit" @click="openEdit(row)">ویرایش</AdminButton>
-            <AdminButton variant="ghost" size="sm" icon="trash" @click="confirmDelete(row)">حذف</AdminButton>
+            <AdminButton variant="cancel" size="sm" icon="trash" @click="confirmDelete(row)">حذف</AdminButton>
           </div>
         </template>
         <template #empty>هنوز تخفیفی ثبت نشده است</template>
@@ -109,7 +109,7 @@
         </label>
         <div class="discounts__form-actions">
           <AdminButton type="submit" :loading="saving">{{ editing ? 'ذخیره' : 'ایجاد' }}</AdminButton>
-          <AdminButton variant="secondary" type="button" @click="modalOpen = false">انصراف</AdminButton>
+          <AdminButton variant="cancel" type="button" @click="modalOpen = false">انصراف</AdminButton>
         </div>
       </form>
     </AdminModal>

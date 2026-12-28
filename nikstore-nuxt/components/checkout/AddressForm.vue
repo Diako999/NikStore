@@ -166,8 +166,9 @@ function submit() {
   border: 1px solid var(--glass-border);
 }
 .addr-form__cancel {
-  background: transparent;
-  color: var(--text-secondary);
+  background: var(--cancel-bg);
+  color: var(--cancel-text);
+  border-color: var(--cancel-border);
 }
 .addr-form__submit {
   background: linear-gradient(135deg, #6EB082 0%, #3D8B52 55%, #2D6B3E 100%);
