@@ -16,7 +16,7 @@ import { computed } from 'vue'
 import AppIcon from '../icons/AppIcon.vue'
 
 const props = defineProps({
-  variant: { type: String, default: 'primary' }, // primary | secondary | danger | ghost
+  variant: { type: String, default: 'primary' }, // primary (green = confirm/save) | secondary | danger (solid red = destructive) | cancel (red outline = انصراف / delete) | ghost
   size: { type: String, default: 'md' }, // sm | md
   type: { type: String, default: 'button' },
   icon: { type: String, default: '' },
@@ -93,6 +93,21 @@ const iconSize = computed(() => (props.size === 'sm' ? 15 : 17))
 }
 .admin-btn--danger:hover:not(:disabled) {
   filter: brightness(1.06);
+}
+
+.admin-btn--cancel {
+  color: #C62828;
+  background: rgba(220, 38, 38, .08);
+  border: 1px solid rgba(220, 38, 38, .5);
+}
+:root:not([data-theme='light']) .admin-btn--cancel,
+[data-theme='dark'] .admin-btn--cancel {
+  color: #FF8A84;
+  background: rgba(239, 68, 68, .14);
+  border-color: rgba(239, 68, 68, .55);
+}
+.admin-btn--cancel:hover:not(:disabled) {
+  background: rgba(220, 38, 38, .18);
 }
 
 .admin-btn--ghost {

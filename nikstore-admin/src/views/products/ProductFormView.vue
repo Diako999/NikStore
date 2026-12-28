@@ -3,7 +3,7 @@
     <div class="product-form__header">
       <h1 class="product-form__title">{{ isEdit ? 'ویرایش محصول' : 'محصول جدید' }}</h1>
       <div class="product-form__header-actions">
-        <AdminButton variant="secondary" @click="router.push('/products')">انصراف</AdminButton>
+        <AdminButton variant="cancel" @click="router.push('/products')">انصراف</AdminButton>
         <AdminButton :loading="saving" @click="handleSubmit">
           {{ isEdit ? 'ذخیره تغییرات' : 'ایجاد محصول' }}
         </AdminButton>

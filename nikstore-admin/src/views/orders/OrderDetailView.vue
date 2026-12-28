@@ -94,7 +94,7 @@
                 <AdminButton size="sm" :loading="updating" @click="setPayment('paid')">
                   تایید: مبلغ {{ formatPrice(order.total) }} دریافت شد
                 </AdminButton>
-                <AdminButton variant="secondary" size="sm" @click="confirmingPaid = false">انصراف</AdminButton>
+                <AdminButton variant="cancel" size="sm" @click="confirmingPaid = false">انصراف</AdminButton>
               </template>
             </template>
             <AdminButton
@@ -114,7 +114,7 @@
             <AdminButton
               v-for="next in availableTransitions"
               :key="next"
-              variant="secondary"
+              :variant="next === 'cancelled' ? 'danger' : 'primary'"
               size="sm"
               :loading="updating"
               @click="changeStatus(next)"

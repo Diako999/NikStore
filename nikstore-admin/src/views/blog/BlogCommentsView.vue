@@ -45,7 +45,7 @@
             >
               تایید
             </AdminButton>
-            <AdminButton variant="ghost" size="sm" icon="trash" @click="confirmDelete(row)">
+            <AdminButton variant="cancel" size="sm" icon="trash" @click="confirmDelete(row)">
               حذف
             </AdminButton>
           </div>

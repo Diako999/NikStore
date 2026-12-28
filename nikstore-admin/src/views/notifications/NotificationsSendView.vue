@@ -28,7 +28,7 @@
       <AdminTable :columns="broadcastColumns" :rows="broadcastLogs" :loading="loadingLogs">
         <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
         <template #cell-actions="{ row }">
-          <AdminButton variant="ghost" size="sm" icon="trash" @click="removeBroadcastLog(row)">حذف</AdminButton>
+          <AdminButton variant="cancel" size="sm" icon="trash" @click="removeBroadcastLog(row)">حذف</AdminButton>
         </template>
         <template #empty>هنوز اعلانی ارسال نشده است</template>
       </AdminTable>

@@ -30,7 +30,7 @@
           <input type="checkbox" v-model="variant.isActive">
           فعال
         </label>
-        <AdminButton variant="ghost" size="sm" icon="trash" @click="removeVariant(index)">
+        <AdminButton variant="cancel" size="sm" icon="trash" @click="removeVariant(index)">
           حذف
         </AdminButton>
       </div>

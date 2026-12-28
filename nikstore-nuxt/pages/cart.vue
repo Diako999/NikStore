@@ -269,10 +269,10 @@ function remove(item) {
   justify-content: center;
   border: none;
   cursor: pointer;
-  background: rgba(9, 15, 12, .3);
-  color: var(--text-secondary);
+  background: var(--cancel-bg);
+  color: var(--cancel-text);
+  border: 1px solid var(--cancel-border);
 }
-[data-theme='light'] .cart-item__remove { background: rgba(255, 255, 255, .5); }
 
 .cart-summary {
   border-radius: 18px;
