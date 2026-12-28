@@ -22,7 +22,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'fa', dir: 'rtl' },
       charset: 'utf-8',
-      viewport: 'width=device-width, initial-scale=1',
+      // maximum-scale/user-scalable lock page zoom (the product photo viewer zooms its own image).
+      viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
       meta: [
         { name: 'theme-color', content: '#0B1310' },
         { name: 'application-name', content: 'نیک' },
