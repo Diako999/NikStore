@@ -37,6 +37,8 @@
       </AdminCard>
     </div>
 
+    <VisitsPanel />
+
     <div class="dashboard__panels">
       <AdminCard title="کم‌موجودی‌ترین محصولات" flush>
         <AdminTable :columns="lowStockColumns" :rows="lowStock" :loading="loadingLowStock">
@@ -64,6 +66,7 @@ import { onMounted, ref } from 'vue'
 import AdminCard from '../../components/common/AdminCard.vue'
 import AdminTable from '../../components/common/AdminTable.vue'
 import AdminBadge from '../../components/common/AdminBadge.vue'
+import VisitsPanel from './components/VisitsPanel.vue'
 import { adminService } from '../../services/admin.service'
 
 const dashboard = ref(null)

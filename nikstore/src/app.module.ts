@@ -33,6 +33,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { BrandModule } from './modules/brand/brand.module';
 import { TagModule } from './modules/tag/tag.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { ColorModule } from './modules/color/color.module';
 import { BannerModule } from './modules/banner/banner.module';
 import { SettingsModule } from './modules/settings/settings.module';
@@ -121,6 +122,7 @@ import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware
     UploadModule,
     BrandModule,
     TagModule,
+    AnalyticsModule,
     ColorModule,
     BannerModule,
     SettingsModule,
