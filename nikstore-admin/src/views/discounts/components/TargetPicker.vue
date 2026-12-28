@@ -38,7 +38,7 @@
           v-model="query"
           class="tp__search"
           type="search"
-          placeholder="نام محصول را جستجو کنید…"
+          placeholder="نام یا کد (SKU) محصول را جستجو کنید…"
           autocomplete="off"
           @input="onSearchInput"
         >
@@ -50,7 +50,7 @@
             </button>
           </li>
         </ul>
-        <p v-else-if="query && !searching" class="tp__hint">محصولی با این نام پیدا نشد</p>
+        <p v-else-if="query && !searching" class="tp__hint">محصولی با این نام یا کد پیدا نشد</p>
         <div v-if="productIds.length" class="tp__chips">
           <span v-for="id in productIds" :key="id" class="tp__chip">
             {{ names[id] || 'محصول' }}

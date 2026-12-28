@@ -14,6 +14,7 @@ import {
   PaymentStatus,
 } from './entities/order.schema';
 import { escapeRegex } from '../../common/utils/escape-regex';
+import { skuRegex } from '../../common/utils/sku-search';
 import { clampPagination } from '../../common/utils/pagination';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -544,6 +545,7 @@ export class OrderService {
       filter.$or = [
         { orderNumber: { $regex: s, $options: 'i' } },
         { 'shippingAddress.recipientPhone': { $regex: s, $options: 'i' } },
+        { 'items.sku': skuRegex(filters.search) },
       ];
     }
 

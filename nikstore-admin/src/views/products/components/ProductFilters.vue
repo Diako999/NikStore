@@ -3,7 +3,7 @@
     <AdminInput
       v-model="localSearch"
       icon="search"
-      placeholder="جستجوی نام محصول..."
+      placeholder="جستجوی نام یا کد (SKU) محصول..."
       class="product-filters__search"
       @keyup.enter="emitChange"
     />

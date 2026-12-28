@@ -15,7 +15,7 @@ import { ref } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
 
 defineProps({
-  placeholder: { type: String, default: 'جستجوی محصول، برند یا دسته‌بندی...' },
+  placeholder: { type: String, default: 'جستجوی محصول، برند، دسته‌بندی یا کد کالا...' },
 })
 
 const query = ref('')

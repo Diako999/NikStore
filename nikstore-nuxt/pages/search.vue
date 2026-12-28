@@ -1,7 +1,7 @@
 <template>
   <div class="search-page">
     <div class="search-page__bar">
-      <SearchBar placeholder="جستجوی محصول، برند یا دسته‌بندی..." />
+      <SearchBar placeholder="جستجوی محصول، برند، دسته‌بندی یا کد کالا..." />
     </div>
 
     <template v-if="q">

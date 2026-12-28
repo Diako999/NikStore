@@ -9,7 +9,7 @@
         <div class="orders-view__filters">
           <AdminInput
             v-model="search"
-            placeholder="جستجو با شماره سفارش یا شماره تماس"
+            placeholder="جستجو با شماره سفارش، شماره تماس یا کد کالا (SKU)"
             icon="search"
             @keyup.enter="reload"
           />
