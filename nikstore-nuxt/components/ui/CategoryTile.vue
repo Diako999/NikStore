@@ -39,16 +39,12 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
   text-align: center;
   gap: 8px;
   border: 1px solid transparent;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, .04) 55%, rgba(122, 90, 220, .30)) border-box;
 }
 [data-theme='light'] .cat-tile {
   border-width: 1.5px;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,

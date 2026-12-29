@@ -23,6 +23,7 @@ import {
   GuestLookupDto,
 } from './dto/create-guest-order.dto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
+import { SetReceiptDto } from './dto/set-receipt.dto';
 
 const uid = (u: UserDocument) => u._id.toString();
 
@@ -92,6 +93,25 @@ export class OrderController {
     });
   }
 
+  // Declared before `admin/:id` so "report" is not read as an order id.
+  @UseGuards(AdminGuard)
+  @Get('admin/report')
+  adminReport(
+    @Query('status') status?: OrderStatus,
+    @Query('paymentStatus') paymentStatus?: PaymentStatus,
+    @Query('search') search?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.orderService.adminReport({
+      status,
+      paymentStatus,
+      search,
+      startDate,
+      endDate,
+    });
+  }
+
   @UseGuards(AdminGuard)
   @Get('admin/:id')
   adminFindById(@Param('id') id: string) {
@@ -111,5 +131,11 @@ export class OrderController {
     @Body() dto: UpdatePaymentStatusDto,
   ) {
     return this.orderService.updatePaymentStatus(id, dto);
+  }
+
+  @UseGuards(AdminGuard)
+  @Patch('admin/:id/receipt')
+  setReceipt(@Param('id') id: string, @Body() dto: SetReceiptDto) {
+    return this.orderService.setReceipt(id, dto);
   }
 }

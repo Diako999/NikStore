@@ -80,8 +80,6 @@ const iconFor = (c) => ICONS[c.gender] || ICONS[c.slug] || 'grid'
   border-radius: 18px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   overflow: hidden;
 }
 [data-theme='light'] .cats-card { box-shadow: var(--glass-shadow); }

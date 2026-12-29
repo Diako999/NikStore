@@ -104,6 +104,13 @@ export class Order {
   @Prop({ type: Date, default: null })
   paidAt?: Date | null;
 
+  /** Receipt image of the customer's payment, uploaded by an admin (`/uploads/receipts/...`). */
+  @Prop({ type: String, default: '' })
+  paymentReceipt?: string;
+
+  @Prop({ type: Date, default: null })
+  receiptUploadedAt?: Date | null;
+
   @Prop() cancelReason?: string;
   @Prop() note?: string;
   @Prop() couponCode?: string;

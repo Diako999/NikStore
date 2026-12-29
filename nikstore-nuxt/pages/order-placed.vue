@@ -94,8 +94,6 @@ onMounted(async () => {
   border-radius: 22px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 [data-theme='light'] .placed-card { box-shadow: var(--glass-shadow); }
 .placed-icon {

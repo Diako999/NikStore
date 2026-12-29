@@ -153,8 +153,6 @@ function remove(item) {
   background: var(--glass);
   border: 1px solid var(--glass-border);
   color: var(--text-disabled);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .cart-empty__icon { box-shadow: var(--glass-shadow); }
 .cart-empty__title { font-size: 14.5px; font-weight: 700; color: var(--text-primary); }
@@ -176,12 +174,8 @@ function remove(item) {
   border-radius: 18px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .cart-item {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 
@@ -281,13 +275,9 @@ function remove(item) {
     linear-gradient(105deg, rgba(122, 90, 220, .22), rgba(231, 175, 66, .12)) padding-box,
     linear-gradient(120deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .03) 60%) border-box;
   border: 1px solid transparent;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .cart-summary {
   border-width: 1.5px;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
   background:
     linear-gradient(105deg, rgba(122, 90, 220, .18), rgba(231, 175, 66, .16)) padding-box,

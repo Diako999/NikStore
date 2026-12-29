@@ -75,8 +75,6 @@ defineEmits(['update:modelValue', 'open-filter'])
   color: var(--text-primary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   cursor: pointer;
 }
 [data-theme='light'] .sort-bar__filter,

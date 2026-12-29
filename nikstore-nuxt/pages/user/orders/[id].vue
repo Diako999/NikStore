@@ -218,7 +218,6 @@ function formatDate(value) {
   background:
     linear-gradient(120deg, rgba(61, 139, 82, .38), rgba(122, 90, 220, .20)) padding-box,
     linear-gradient(120deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .03) 60%) border-box;
-  backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .summary {
   border-width: 1.5px;

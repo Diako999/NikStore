@@ -91,3 +91,10 @@ input[type='file']:disabled::file-selector-button { cursor: not-allowed; }
    wide control can never push a whole page past the screen edge (the layout clips what overflows). */
 input, select, textarea { min-width: 0; max-width: 100%; }
 .admin-layout__content > * { min-width: 0; }
+
+/* Printing a report (Orders → گزارش فروش): only the page content, no menu or top bar. */
+@media print {
+  .admin-sidebar, .admin-layout__header, .admin-layout__scrim, .admin-toasts { display: none !important; }
+  .admin-layout, .admin-layout__main { display: block !important; height: auto !important; overflow: visible !important; }
+  body { background: #fff !important; color: #000 !important; }
+}

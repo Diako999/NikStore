@@ -67,16 +67,12 @@ const fallbackClass = computed(() => {
   border: 1px solid transparent;
   /* dark theme: --glass-shadow is "none", so the card gets its own depth shadow */
   box-shadow: 0 12px 28px rgba(0, 0, 0, .45), 0 3px 8px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .03) 55%, rgba(231, 175, 66, .28)) border-box;
 }
 [data-theme='light'] .p-card {
   border-width: 1.5px;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
@@ -112,7 +108,6 @@ const fallbackClass = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(6px);
   background: rgba(9, 15, 12, .45);
   color: #fff;
 }
@@ -133,7 +128,6 @@ const fallbackClass = computed(() => {
   border-radius: 6px;
   color: #fff;
   background: linear-gradient(135deg, rgba(110, 176, 130, .95), rgba(61, 139, 82, .9));
-  backdrop-filter: blur(4px);
 }
 [data-theme='light'] .p-card__badge {
   background: linear-gradient(135deg, rgba(110, 176, 130, .95), rgba(45, 107, 62, .92));

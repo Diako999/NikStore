@@ -72,12 +72,8 @@ const sanitizedContent = computed(() => DOMPurify.sanitize(page.value.content ||
   border-radius: 18px;
   border: 1px solid var(--glass-border);
   background: var(--glass);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .cms-card {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 

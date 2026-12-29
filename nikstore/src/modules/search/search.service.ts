@@ -12,6 +12,7 @@ import {
   Category,
   CategoryDocument,
 } from '../category/entities/category.schema';
+import { ProductService } from '../product/product.service';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { AppLoggerService } from '../../common/logger/app-logger.service';
 import { skuRegex } from '../../common/utils/sku-search';
@@ -37,6 +38,7 @@ export class SearchService {
     @InjectModel(Category.name) private categoryModel: Model<CategoryDocument>,
     @Inject(REDIS_CLIENT) private redis: Redis,
     private readonly logger: AppLoggerService,
+    private readonly productService: ProductService,
   ) {
     this.logger.setContext('SearchService');
   }
@@ -126,6 +128,7 @@ export class SearchService {
       maxComparePrice: 1,
       totalStock: 1,
       category: 1,
+      brand: 1,
       tags: 1,
       soldCount: 1,
       createdAt: 1,
@@ -147,6 +150,9 @@ export class SearchService {
 
       this.buildFacets(match),
     ]);
+
+    // Search result cards show discounts too (same pricing as the listing).
+    await this.productService.attachBulkDiscounts(products);
 
     return {
       products,

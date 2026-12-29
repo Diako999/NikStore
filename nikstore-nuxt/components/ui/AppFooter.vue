@@ -110,8 +110,6 @@ const socialLinks = computed(() => {
   padding-top: 0; /* the sheet's bottom padding is already the standard gap */
   background: linear-gradient(to bottom, var(--glass-strong), var(--glass) 96px);
   /* same colour boost as the sheet above (no blur: a second blur layer leaves a faint edge) */
-  backdrop-filter: saturate(160%);
-  -webkit-backdrop-filter: saturate(160%);
 }
 
 .footer__contact { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; line-height: 1.9; color: var(--text-secondary); }

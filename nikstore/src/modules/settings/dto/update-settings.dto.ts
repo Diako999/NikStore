@@ -90,7 +90,7 @@ class SmsSettingsDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(64)
+  @MaxLength(512)
   kavenegarApiKey?: string;
 
   @IsOptional()

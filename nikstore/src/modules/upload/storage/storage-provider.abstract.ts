@@ -4,7 +4,8 @@ export type UploadFolder =
   | 'reviews'
   | 'categories'
   | 'banners'
-  | 'logos';
+  | 'logos'
+  | 'receipts';
 
 export interface StorageResult {
   key: string;

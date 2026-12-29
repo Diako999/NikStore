@@ -148,8 +148,6 @@ useSeoMeta({ title: 'وبلاگ' })
   color: var(--text-secondary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -166,16 +164,12 @@ useSeoMeta({ title: 'وبلاگ' })
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid transparent;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .03) 55%, rgba(231, 175, 66, .28)) border-box;
 }
 [data-theme='light'] .post-card {
   border-width: 1.5px;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,

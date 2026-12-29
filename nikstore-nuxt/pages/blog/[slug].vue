@@ -263,8 +263,6 @@ const sanitizedContent = computed(() => DOMPurify.sanitize(post.value.content ||
   color: var(--text-secondary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   cursor: pointer;
 }
 .like-btn--active { color: var(--brand-light); border-color: var(--brand); }
@@ -293,8 +291,6 @@ const sanitizedContent = computed(() => DOMPurify.sanitize(post.value.content ||
   color: var(--text-primary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   margin-bottom: 10px;
 }
 .comment-form textarea::placeholder { color: var(--text-secondary); }

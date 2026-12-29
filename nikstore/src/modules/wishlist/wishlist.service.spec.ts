@@ -1,3 +1,4 @@
+import { ProductService } from '../product/product.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -53,6 +54,9 @@ describe('WishlistService', () => {
   let wishlistModel: MockWishlistModel;
   let productModel: MockProductModel;
   let redis: MockRedis;
+  const productService = {
+    attachBulkDiscounts: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
     wishlistModel = {
@@ -78,6 +82,7 @@ describe('WishlistService', () => {
         { provide: getModelToken(Wishlist.name), useValue: wishlistModel },
         { provide: getModelToken(Product.name), useValue: productModel },
         { provide: REDIS_CLIENT, useValue: redis },
+        { provide: ProductService, useValue: productService },
       ],
     }).compile();
 
@@ -141,6 +146,10 @@ describe('WishlistService', () => {
       const res = await service.getWishlist(userId, 1, 20);
       expect(res.total).toBe(2);
       expect(res.products).toHaveLength(2);
+      // favorites cards show the same discounts as every other product list
+      expect(productService.attachBulkDiscounts).toHaveBeenCalledWith(
+        res.products,
+      );
     });
   });
 

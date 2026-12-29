@@ -98,6 +98,10 @@ export class SiteSettings {
   @Prop({ default: '' })
   faviconUrl: string;
 
+  // Set once the default landing-page product sections have been created (see home-section).
+  @Prop({ default: false })
+  homeSectionsSeeded: boolean;
+
   // ── Homepage hero ─────────────────────────────────────────
   // Empty string means "use the built-in default photo" — the storefront
   // falls back to its own bundled image when these are unset.

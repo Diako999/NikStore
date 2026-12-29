@@ -154,8 +154,8 @@ useSeoMeta({ title: () => (q.value ? `جستجو: ${q.value}` : 'جستجو') })
 </script>
 
 <style scoped>
-/* 14px offset + 42px ThemeToggle + gap — keeps the search field clear of the toggle */
-.search-page__bar :deep(.search-bar) { margin-top: 66px; }
+/* The theme toggle lives only on the home page, so the field starts right at the top. */
+.search-page__bar :deep(.search-bar) { margin-top: 14px; }
 
 .search-page__query {
   margin: 0 18px 12px;

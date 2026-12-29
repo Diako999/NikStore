@@ -319,16 +319,12 @@ async function onDeleteAddress(addr) {
   color: var(--text-primary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   outline: none;
 }
 .field__input:disabled { opacity: .6; }
 .field__input::placeholder { color: var(--text-disabled); }
 .field__textarea { resize: vertical; font-family: inherit; }
 [data-theme='light'] .field__input {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 
@@ -377,8 +373,6 @@ async function onDeleteAddress(addr) {
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .03) 55%, rgba(231, 175, 66, .28)) border-box;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .addr-card {
   border-width: 1.5px;

@@ -33,13 +33,9 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
   align-items: center;
   justify-content: space-between;
   border: 1px solid transparent;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .glass-banner {
   border-width: 1.5px;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 

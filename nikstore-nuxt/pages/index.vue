@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="rootEl" :style="{ '--ann-offset': (annActive ? 39 : 0) + 'px' }">
     <!-- Hero spacer — reserves the fixed hero's height in normal document
          flow so the page has room to scroll before .sheet catches up to it. -->
     <div class="hero-spacer" aria-hidden="true" />
@@ -22,7 +22,7 @@
          visible through the whole scroll instead of getting covered along
          with the rest of the hero. -->
     <div class="topbar">
-      <BrandMark :fill="heroProgress" />
+      <BrandMark />
       <div class="top-actions">
         <IconButton type="button" :aria-label="mode === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'" @click="toggleTheme">
           <Transition name="theme-swap" mode="out-in">
@@ -38,129 +38,115 @@
       </div>
     </div>
 
-    <div class="sheet" :style="{ borderRadius: `${sheetRadius}px ${sheetRadius}px 0 0` }">
-    <div class="scroll-progress" :style="{ width: scrollProgress * 100 + '%' }" />
-    <SearchBar />
+    <div class="sheet">
+    <div class="scroll-progress" />
 
-    <!-- Categories -->
-    <section class="section">
-      <CategoryGrid :categories="categoryTiles" />
-    </section>
+    <!-- Every block below is managed in the admin panel (Landing page): order, visibility,
+         and which products / categories each product section shows. -->
+    <template v-for="block in blocks" :key="block._id">
+      <SearchBar v-if="block.type === 'search'" />
 
-    <!-- Special offer — set in the admin; hidden when there is none running -->
-    <section v-if="offer && !offerEnded" class="section">
-      <GlassBanner variant="flash" to="/special-offer">
-        <div>
-          <div class="flash-t1">⚡ {{ offer.title }}</div>
-          <div class="flash-t2">{{ offerSubtitle(offer) }}</div>
-        </div>
-        <OfferCountdown :end="offer.endDate" @ended="offerEnded = true" />
-      </GlassBanner>
-    </section>
+      <section v-else-if="block.type === 'categories'" class="section">
+        <CategoryGrid :categories="categoryTiles" />
+      </section>
 
-    <!-- Newest products -->
-    <section class="section">
-      <SectionHead title="جدیدترین محصولات" to="/products?sort=newest" />
-      <div class="row-scroll">
-        <template v-if="pendingNew">
-          <div v-for="i in 4" :key="i" class="p-skel" />
-        </template>
-        <template v-else-if="newest.length">
+      <!-- Special offer — set in the admin; hidden when there is none running -->
+      <section v-else-if="block.type === 'offer'" class="section">
+        <GlassBanner v-if="offer && !offerEnded" variant="flash" to="/special-offer">
+          <div>
+            <div class="flash-t1">⚡ {{ offer.title }}</div>
+            <div class="flash-t2">{{ offerSubtitle(offer) }}</div>
+          </div>
+          <OfferCountdown :end="offer.endDate" @ended="offerEnded = true" />
+        </GlassBanner>
+      </section>
+
+      <!-- Product section: newest / bestsellers / one category / one brand -->
+      <section v-else-if="block.type === 'products'" class="section">
+        <SectionHead :title="block.title" :to="block.link" />
+        <div v-if="block.layout === 'grid'" class="grid2">
           <ProductCard
-            v-for="(p, i) in newest"
+            v-for="p in block.products"
+            :key="p._id || p.slug"
+            :product="toCardProduct(p)"
+            :thumb-height="150"
+          />
+        </div>
+        <div v-else class="row-scroll">
+          <ProductCard
+            v-for="p in block.products"
             :key="p._id || p.slug"
             class="row-scroll__item"
             :product="toCardProduct(p)"
-            :badge="i === 0 ? 'جدید' : null"
           />
-        </template>
-        <p v-else class="empty-hint">هنوز محصولی ثبت نشده است</p>
-      </div>
-    </section>
-
-    <!-- Admin-managed banners (hero first, then promo) -->
-    <section v-if="banners.length" class="section banners">
-      <GlassBanner
-        v-for="b in banners"
-        :key="b._id"
-        variant="promo"
-        :to="safeLink(b.ctaLink)"
-        class="banner-item"
-        :style="bannerStyle(b)"
-      >
-        <div class="promo-txt">
-          <div v-if="b.eyebrow" class="promo-kicker">{{ b.eyebrow }}</div>
-          <h3 class="promo-title">{{ b.title }}</h3>
-          <p v-if="b.subtitle" class="promo-sub">{{ b.subtitle }}</p>
-          <span v-if="b.cta" class="promo-cta">{{ b.cta }}</span>
         </div>
-      </GlassBanner>
-    </section>
+      </section>
 
-    <!-- Bestsellers -->
-    <section class="section">
-      <SectionHead title="پرفروش‌ترین‌ها" to="/products?sort=bestseller" />
-      <div v-if="pendingBest || bestsellers.length" class="grid2">
-        <template v-if="pendingBest">
-          <div v-for="i in 2" :key="i" class="p-skel p-skel--grid" />
-        </template>
-        <ProductCard
-          v-for="(p, i) in bestsellers"
-          v-else
-          :key="p._id || p.slug"
-          :product="toCardProduct(p)"
-          :badge="i === 0 ? 'پرفروش' : null"
-          :thumb-height="150"
-        />
-      </div>
-      <p v-else class="empty-hint">هنوز محصولی ثبت نشده است</p>
-    </section>
-
-    <!-- Brands -->
-    <section v-if="brands.length" class="section">
-      <SectionHead title="برندهای ما" />
-      <div class="row-scroll">
-        <NuxtLink
-          v-for="b in brands"
-          :key="b._id || b.slug"
-          :to="`/products?brand=${b.slug}`"
-          class="brand-chip"
+      <!-- Admin-managed banners (hero first, then promo) -->
+      <section v-else-if="block.type === 'banners' && banners.length" class="section banners">
+        <GlassBanner
+          v-for="b in banners"
+          :key="b._id"
+          variant="promo"
+          :to="safeLink(b.ctaLink)"
+          class="banner-item"
+          :style="bannerStyle(b)"
         >
-          <img v-if="b.logo" :src="b.logo" :alt="b.name" class="brand-chip__logo">
-          <span v-else class="brand-chip__initial">{{ b.name?.[0] }}</span>
-          <span class="brand-chip__name">{{ b.name }}</span>
-        </NuxtLink>
-      </div>
-    </section>
-
-    <!-- Latest blog posts — shown once at least one post is published -->
-    <section v-if="posts.length" class="section">
-      <SectionHead title="آخرین مطالب وبلاگ" to="/blog" />
-      <div class="row-scroll">
-        <NuxtLink v-for="post in posts" :key="post._id" :to="`/blog/${post.slug}`" class="blog-card">
-          <div class="blog-card__thumb">
-            <img v-if="post.featuredImage" :src="post.featuredImage" :alt="post.title" loading="lazy">
-            <div v-else class="blog-card__fallback" />
+          <div class="promo-txt">
+            <div v-if="b.eyebrow" class="promo-kicker">{{ b.eyebrow }}</div>
+            <h3 class="promo-title">{{ b.title }}</h3>
+            <p v-if="b.subtitle" class="promo-sub">{{ b.subtitle }}</p>
+            <span v-if="b.cta" class="promo-cta">{{ b.cta }}</span>
           </div>
-          <div class="blog-card__body">
-            <h3 class="blog-card__title">{{ post.title }}</h3>
-            <p v-if="post.excerpt" class="blog-card__excerpt">{{ post.excerpt }}</p>
-            <span class="blog-card__date">{{ formatPostDate(post.publishedAt || post.createdAt) }}</span>
-          </div>
-        </NuxtLink>
-      </div>
-    </section>
+        </GlassBanner>
+      </section>
 
-    <!-- Trust strip -->
-    <section class="section section--tight">
-      <TrustStrip :items="trustItems" />
-    </section>
+      <!-- Brands -->
+      <section v-else-if="block.type === 'brands' && brands.length" class="section">
+        <SectionHead :title="block.title || 'برندهای ما'" />
+        <div class="row-scroll">
+          <NuxtLink
+            v-for="b in brands"
+            :key="b._id || b.slug"
+            :to="`/products?brand=${b.slug}`"
+            class="brand-chip"
+          >
+            <img v-if="b.logo" :src="b.logo" :alt="b.name" class="brand-chip__logo">
+            <span v-else class="brand-chip__initial">{{ b.name?.[0] }}</span>
+            <span class="brand-chip__name">{{ b.name }}</span>
+          </NuxtLink>
+        </div>
+      </section>
+
+      <!-- Latest blog posts — shown once at least one post is published -->
+      <section v-else-if="block.type === 'blog' && posts.length" class="section">
+        <SectionHead :title="block.title || 'آخرین مطالب وبلاگ'" to="/blog" />
+        <div class="row-scroll">
+          <NuxtLink v-for="post in posts" :key="post._id" :to="`/blog/${post.slug}`" class="blog-card">
+            <div class="blog-card__thumb">
+              <img v-if="post.featuredImage" :src="post.featuredImage" :alt="post.title" loading="lazy">
+              <div v-else class="blog-card__fallback" />
+            </div>
+            <div class="blog-card__body">
+              <h3 class="blog-card__title">{{ post.title }}</h3>
+              <p v-if="post.excerpt" class="blog-card__excerpt">{{ post.excerpt }}</p>
+              <span class="blog-card__date">{{ formatPostDate(post.publishedAt || post.createdAt) }}</span>
+            </div>
+          </NuxtLink>
+        </div>
+      </section>
+
+      <!-- Trust strip -->
+      <section v-else-if="block.type === 'trust'" class="section section--tight">
+        <TrustStrip :items="trustItems" />
+      </section>
+    </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
 import BrandMark from '~/components/ui/BrandMark.vue'
 import IconButton from '~/components/ui/IconButton.vue'
@@ -171,6 +157,7 @@ import GlassBanner from '~/components/ui/GlassBanner.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
 import { toCardProduct } from '~/utils/productCard'
+import { activeAnnouncement } from '~/utils/announcement'
 import TrustStrip from '~/components/ui/TrustStrip.vue'
 import OfferCountdown from '~/components/ui/OfferCountdown.vue'
 import { offerSubtitle } from '~/utils/offer'
@@ -178,10 +165,7 @@ import { useWishlistStore } from '~/stores/wishlist.store'
 
 useSeoMeta({ title: 'فروشگاه پوشاک' })
 
-// In-flow theme toggle in the hero's own icon row — the site-wide fixed
-// ThemeToggle is suppressed on this page (see app.vue) since it used to sit
-// pinned right on top of this same row's cart icon and stayed stuck through
-// scroll, which is exactly what this in-flow version avoids.
+// The theme toggle exists only here, in the hero's own icon row.
 const { mode, toggle: toggleTheme } = useTheme()
 
 // The dot on the hero heart means "you have saved favorites". Favorites live in the
@@ -195,8 +179,32 @@ onMounted(() => {
 // ── Hero background — admin-configurable per theme, falls back to the
 // bundled defaults when unset ──
 const { settings } = useSiteSettings()
+
+// The announcement bar (if the admin turned it on) sits at the very top of the page. The hero and
+// the icon row are position:fixed, so they start below it and follow it up as the page scrolls
+// (--ann-offset), instead of being drawn over its text. Its real height is measured after mount;
+// until then a single line is assumed.
+const annActive = computed(() => !!activeAnnouncement(settings.value))
+let annHeight = 39
+function measureAnnouncement() {
+  annHeight = document.querySelector('.ann')?.offsetHeight || 39
+  applyScroll()
+}
 const heroImageDark = computed(() => settings.value.heroImageDark || '/images/hero-photo.jpg')
 const heroImageLight = computed(() => settings.value.heroImageLight || '/images/hero-photo-light.jpg')
+
+// ── Landing-page layout — which blocks, in what order (Admin → صفحه اصلی) ──
+// If the request fails the page still shows the classic layout instead of coming up empty.
+const FALLBACK_BLOCKS = ['search', 'categories', 'offer', 'banners', 'brands', 'blog', 'trust']
+  .map((type) => ({ _id: `fallback-${type}`, type, title: '' }))
+const { data: blocksRes } = await useAsyncData(
+  'home-blocks',
+  () => $fetch('/api/v1/home-sections').catch(() => null),
+  { transform: (r) => r?.data ?? r },
+)
+const blocks = computed(() => (Array.isArray(blocksRes.value) ? blocksRes.value : FALLBACK_BLOCKS))
+// Only fetch the content of blocks that are actually on the page.
+const has = (type) => blocks.value.some((b) => b.type === type)
 
 // ── Category grid — real data with fixed, spec-literal presentation ──
 // (labels/icons/order are the store's structural nav categories, same as
@@ -210,7 +218,7 @@ const STATIC_TILES = [
 
 const { data: rootCategories } = await useAsyncData(
   'home-categories',
-  () => $fetch('/api/v1/categories/roots').catch(() => []),
+  () => (has('categories') ? $fetch('/api/v1/categories/roots').catch(() => []) : []),
   { transform: (r) => r?.data ?? r ?? [] },
 )
 
@@ -225,7 +233,7 @@ const categoryTiles = computed(() => {
 // ── Brands — admin-managed catalog brands, shown once at least one exists ──
 const { data: brandsRes } = await useAsyncData(
   'home-brands',
-  () => $fetch('/api/v1/brands').catch(() => []),
+  () => (has('brands') ? $fetch('/api/v1/brands').catch(() => []) : []),
   { transform: (r) => r?.data ?? r ?? [] },
 )
 const brands = computed(() => brandsRes.value ?? [])
@@ -233,7 +241,7 @@ const brands = computed(() => brandsRes.value ?? [])
 // ── Latest blog posts (below the brands) ──
 const { data: postsRes } = await useAsyncData(
   'home-blog',
-  () => $fetch('/api/v1/blog', { params: { limit: 4 } }).catch(() => null),
+  () => (has('blog') ? $fetch('/api/v1/blog', { params: { limit: 4 } }).catch(() => null) : null),
   { transform: (r) => r?.data ?? r },
 )
 const posts = computed(() => postsRes.value?.posts ?? [])
@@ -242,6 +250,7 @@ const formatPostDate = (v) => (v ? postDate.format(new Date(v)) : '')
 
 // ── Banners — managed in the admin panel (hero + promo) ──
 const { data: bannersRes } = await useAsyncData('home-banners', async () => {
+  if (!has('banners')) return []
   const [hero, promo] = await Promise.all([
     $fetch('/api/v1/banners').catch(() => []),
     $fetch('/api/v1/banners/promo').catch(() => []),
@@ -266,25 +275,10 @@ function bannerStyle(b) {
   return style
 }
 
-// ── Product rows — real data, sorted newest / bestseller ──
-const { data: newRes, pending: pendingNew } = await useAsyncData(
-  'home-newest',
-  () => $fetch('/api/v1/products', { params: { sort: 'newest', limit: 4, status: 'active' } }),
-  { transform: (r) => r?.data ?? r },
-)
-const { data: bestRes, pending: pendingBest } = await useAsyncData(
-  'home-bestsellers',
-  () => $fetch('/api/v1/products', { params: { sort: 'bestseller', limit: 2, status: 'active' } }),
-  { transform: (r) => r?.data ?? r, lazy: true },
-)
-
-const newest = computed(() => newRes.value?.products ?? [])
-const bestsellers = computed(() => bestRes.value?.products ?? [])
-
 // ── Special offer (admin: «فروش ویژه») ──
 const { data: offer } = await useAsyncData(
   'home-special-offer',
-  () => $fetch('/api/v1/products/flash-sale').catch(() => null),
+  () => (has('offer') ? $fetch('/api/v1/products/flash-sale').catch(() => null) : null),
   { transform: (r) => r?.data ?? null },
 )
 const offerEnded = ref(false)
@@ -295,35 +289,43 @@ const offerEnded = ref(false)
 // hero, settling once fully covering it — then a thin bar on its top edge
 // tracks the rest of the page's scroll progress.
 const HERO_HEIGHT = 420
-const SHEET_MAX_RADIUS = 28
-const sheetRadius = ref(0)
-const scrollProgress = ref(0)
-// How far scrolled through the hero itself (0 at top, 1 once fully
-// covered) — drives the BrandMark logo's green fill so it completes over
-// the same span as the sheet's corner rounding, not the whole page scroll.
-const heroProgress = ref(0)
+const rootEl = ref(null)
 let scrollTicking = false
+
+// Scrolling must not make Vue re-render this (large) page, so nothing reactive is touched here:
+// the scroll position is written straight onto the page element as CSS variables, and the
+// stylesheet turns them into the sheet's corner radius, the logo fill, the progress bar and the
+// hero's offset below the announcement bar — transforms only, no layout work per frame.
+function applyScroll() {
+  const el = rootEl.value
+  if (!el) return
+  const y = window.scrollY
+  const hero = Math.min(1, y / HERO_HEIGHT)
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  el.style.setProperty('--hero-p', hero.toFixed(3))
+  el.style.setProperty('--scroll-p', (max > 0 ? Math.min(1, Math.max(0, y / max)) : 0).toFixed(4))
+  el.style.setProperty('--ann-offset', (annActive.value ? Math.max(0, annHeight - y) : 0).toFixed(1) + 'px')
+}
 
 function onScroll() {
   if (scrollTicking) return
   scrollTicking = true
   requestAnimationFrame(() => {
-    const y = window.scrollY
-    heroProgress.value = Math.min(1, y / HERO_HEIGHT)
-    sheetRadius.value = heroProgress.value * SHEET_MAX_RADIUS
-    const max = document.documentElement.scrollHeight - window.innerHeight
-    scrollProgress.value = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
+    applyScroll()
     scrollTicking = false
   })
 }
 
 onMounted(() => {
+  measureAnnouncement()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', measureAnnouncement)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', measureAnnouncement)
 })
-
+watch(annActive, () => nextTick(measureAnnouncement))
 
 const trustItems = [
   { icon: 'shield', label: 'ضمانت اصالت' },
@@ -353,6 +355,7 @@ const trustItems = [
 .home-hero {
   position: fixed;
   top: 0;
+  transform: translate3d(0, var(--ann-offset, 0px), 0);
   inset-inline: 0;
   z-index: 0;
   height: 420px;
@@ -364,11 +367,11 @@ const trustItems = [
   position: relative;
   z-index: 1;
   overflow: hidden;
-  background: var(--glass-strong);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  /* Solid tint instead of a blurred see-through: a big backdrop blur over the hero photo has to be
+     recomputed every frame while the sheet slides, which is what made scrolling stutter. */
+  background: linear-gradient(var(--glass-strong), var(--glass-strong)), rgb(var(--bg-rgb));
+  border-radius: calc(var(--hero-p, 0) * 28px) calc(var(--hero-p, 0) * 28px) 0 0;
   padding-top: 18px;
-  transition: border-radius .15s ease-out;
   /* The one space between every block on the home page. */
   --section-gap: 32px;
   padding-bottom: var(--section-gap);
@@ -378,15 +381,20 @@ const trustItems = [
 .scroll-progress {
   position: absolute;
   top: 0;
-  inset-inline-start: 0;
+  inset-inline: 0;
   height: 3px;
   z-index: 2;
   background: linear-gradient(90deg, #6EB082, #E7C878);
+  transform: scaleX(var(--scroll-p, 0));
+  transform-origin: 0 50%;
+  will-change: transform;
 }
+[dir='rtl'] .scroll-progress { transform-origin: 100% 50%; }
 
 .topbar {
   position: fixed;
   top: max(14px, env(safe-area-inset-top));
+  transform: translate3d(0, var(--ann-offset, 0px), 0);
   inset-inline: 18px;
   z-index: 2;
   max-width: 444px;
@@ -515,8 +523,6 @@ const trustItems = [
   border-radius: 50%;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
 }
 .brand-chip__logo { object-fit: cover; }
 .brand-chip__initial {

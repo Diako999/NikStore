@@ -7,8 +7,7 @@
         alt=""
         aria-hidden="true"
         class="brandmark__logo brandmark__logo--fill"
-        :style="{ clipPath: `inset(${(1 - fill) * 100}% 0 0 0)` }"
-      >
+        >
     </span>
   </NuxtLink>
 </template>
@@ -19,11 +18,9 @@
 // clip-path is driven by `fill` (0..1, scroll progress through the hero)
 // so the mark visually fills with brand green from the bottom up as the
 // page scrolls, like a level rising, rather than a straight opacity fade.
+// The fill level comes from the --hero-p CSS variable (0..1) that the home page updates on scroll.
 const { settings } = useSiteSettings()
 
-defineProps({
-  fill: { type: Number, default: 0 },
-})
 </script>
 
 <style scoped>
@@ -48,5 +45,6 @@ defineProps({
 .brandmark__logo--fill {
   position: absolute;
   inset: 0;
+  clip-path: inset(calc((1 - var(--hero-p, 0)) * 100%) 0 0 0);
 }
 </style>

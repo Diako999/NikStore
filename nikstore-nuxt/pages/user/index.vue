@@ -103,8 +103,6 @@ async function onLogout() {
   color: var(--brand-light);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .account__avatar {
   color: var(--brand-dark);
@@ -126,8 +124,6 @@ async function onLogout() {
   background:
     linear-gradient(var(--glass), var(--glass)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .03) 55%, rgba(231, 175, 66, .28)) border-box;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
 [data-theme='light'] .link-card {
   border-width: 1.5px;
@@ -172,8 +168,6 @@ async function onLogout() {
   color: var(--danger-text);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   cursor: pointer;
 }
 .logout:disabled { opacity: .6; cursor: not-allowed; }

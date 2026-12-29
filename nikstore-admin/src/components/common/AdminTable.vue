@@ -13,12 +13,8 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-if="loading">
-          <td :colspan="columns.length" class="admin-table__state">
-            <span class="admin-table__spinner" aria-hidden="true" />
-            در حال بارگذاری...
-          </td>
-        </tr>
+        <!-- No loading indicator: while data is on its way the table just stays blank. -->
+        <template v-if="loading && !rows.length" />
         <tr v-else-if="!rows.length">
           <td :colspan="columns.length" class="admin-table__state">
             <slot name="empty">{{ emptyText }}</slot>
@@ -88,20 +84,6 @@ defineProps({
   padding: 40px 16px;
   color: var(--text-secondary);
   font-size: 13px;
-}
-.admin-table__spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-inline-end: 8px;
-  vertical-align: middle;
-  border-radius: 50%;
-  border: 2px solid var(--text-secondary);
-  border-inline-end-color: transparent;
-  animation: admin-table-spin .6s linear infinite;
-}
-@keyframes admin-table-spin {
-  to { transform: rotate(360deg); }
 }
 
 /* Phones: each row becomes a card, one "label  value" line per column, so nothing is hidden off-screen

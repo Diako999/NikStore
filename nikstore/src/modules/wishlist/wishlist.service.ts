@@ -10,6 +10,7 @@ import Redis from 'ioredis';
 import { REDIS_CLIENT } from '../../redis/redis.module';
 import { Wishlist, WishlistDocument } from './entities/wishlist.schema';
 import { Product, ProductDocument } from '../product/entities/product.schema';
+import { ProductService } from '../product/product.service';
 
 const MAX_COMPARE = 4;
 const COMPARE_TTL = 60 * 60 * 24;
@@ -21,6 +22,7 @@ export class WishlistService {
     @InjectModel(Wishlist.name) private wishlistModel: Model<WishlistDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     @Inject(REDIS_CLIENT) private redis: Redis,
+    private readonly productService: ProductService,
   ) {}
 
   // ── Toggle (add if absent, remove if present) ─────────────────
@@ -80,9 +82,11 @@ export class WishlistService {
     const products = await this.productModel
       .find({ _id: { $in: pageIds } })
       .select(
-        'name slug thumbnail minPrice maxPrice totalStock avgRating reviewCount category',
+        'name slug thumbnail images minPrice maxPrice maxComparePrice totalStock avgRating reviewCount category brand',
       )
       .lean<ProductDocument[]>();
+    // Cards in the favorites list show the same discount as everywhere else.
+    await this.productService.attachBulkDiscounts(products);
 
     const productMap = new Map(products.map((p) => [p._id.toString(), p]));
     const ordered = pageIds

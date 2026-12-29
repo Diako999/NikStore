@@ -36,6 +36,7 @@ import { TagModule } from './modules/tag/tag.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { ColorModule } from './modules/color/color.module';
 import { BannerModule } from './modules/banner/banner.module';
+import { HomeSectionModule } from './modules/home-section/home-section.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { BlogModule } from './modules/blog/blog.module';
 import { PageModule } from './modules/page/page.module';
@@ -125,6 +126,7 @@ import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware
     AnalyticsModule,
     ColorModule,
     BannerModule,
+    HomeSectionModule,
     SettingsModule,
     BlogModule,
     PageModule,
