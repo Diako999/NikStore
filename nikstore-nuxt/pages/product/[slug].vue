@@ -370,15 +370,13 @@ useSeoMeta({
 
 <style scoped>
 .product-page__topbar {
-  /* Not sticky: back + favorite sit at the top beside the theme toggle and scroll away with the
-     page, like it does — nothing floats over the product while reading. */
+  /* Not sticky: back + favorite sit at the top (below the announcement bar, if there is one) and
+     scroll away with the page — nothing floats over the product while reading. */
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* leave room for the ThemeToggle (42px + 14px offset) at the inline-end corner */
   padding: 14px 18px;
-  padding-inline-end: 68px;
 }
 .product-page__back,
 .product-page__wish {
@@ -391,8 +389,6 @@ useSeoMeta({
   color: var(--text-primary);
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
 }
 .product-page__wish--active { color: #E08585; }
 

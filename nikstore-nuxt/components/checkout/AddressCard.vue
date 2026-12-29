@@ -44,16 +44,12 @@ defineEmits(['select'])
   border-radius: 16px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   cursor: pointer;
   color: inherit;
   font: inherit;
   transition: border-color .15s ease;
 }
 [data-theme='light'] .addr-card {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 .addr-card--selected {

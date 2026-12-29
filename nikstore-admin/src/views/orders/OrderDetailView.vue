@@ -109,6 +109,23 @@
           </div>
         </AdminCard>
 
+        <AdminCard title="رسید پرداخت">
+          <a v-if="order.paymentReceipt" :href="order.paymentReceipt" target="_blank" rel="noopener" class="order-detail__receipt-link">
+            <img :src="order.paymentReceipt" alt="رسید پرداخت" class="order-detail__receipt">
+          </a>
+          <p v-else class="order-detail__no-transitions">هنوز رسیدی برای این سفارش بارگذاری نشده است.</p>
+          <p v-if="order.receiptUploadedAt" class="order-detail__note">زمان بارگذاری: {{ formatDateTime(order.receiptUploadedAt) }}</p>
+          <div class="order-detail__transitions order-detail__receipt-actions">
+            <label class="order-detail__upload">
+              <input type="file" accept="image/*" :disabled="receiptBusy" @change="onReceiptPick">
+              <span class="admin-btn-like">{{ receiptBusy ? 'در حال ارسال…' : order.paymentReceipt ? 'جایگزینی رسید' : 'بارگذاری رسید' }}</span>
+            </label>
+            <AdminButton v-if="order.paymentReceipt" variant="cancel" size="sm" :disabled="receiptBusy" @click="removeReceipt">
+              حذف رسید
+            </AdminButton>
+          </div>
+        </AdminCard>
+
         <AdminCard title="تغییر وضعیت">
           <div v-if="availableTransitions.length" class="order-detail__transitions">
             <AdminButton
@@ -137,6 +154,7 @@ import AdminTable from '../../components/common/AdminTable.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import AdminBadge from '../../components/common/AdminBadge.vue'
 import { orderService } from '../../services/order.service'
+import { uploadService } from '../../services/upload.service'
 import { formatPrice, formatDateTime } from '../../utils/format'
 import {
   ORDER_STATUS_LABELS,
@@ -154,6 +172,7 @@ const loadError = ref('')
 const updating = ref(false)
 const confirmingPaid = ref(false)
 const paymentError = ref('')
+const receiptBusy = ref(false)
 
 const itemColumns = [
   { key: 'name', label: 'کالا' },
@@ -202,6 +221,46 @@ async function setPayment(next) {
   }
 }
 
+// Best effort: the receipt file is private paperwork, so the old one is removed from the server too.
+function dropFile(url) {
+  const m = /^\/uploads\/(receipts\/[\w.-]+)$/.exec(url || '')
+  if (m) uploadService.deleteFile(m[1]).catch(() => {})
+}
+
+async function onReceiptPick(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  receiptBusy.value = true
+  const previous = order.value?.paymentReceipt
+  try {
+    const { data } = await uploadService.uploadImage(file, 'receipts')
+    await orderService.setReceipt(route.params.id, data.original.url)
+    if (previous) dropFile(previous)
+    toast.success('رسید ذخیره شد')
+    await load()
+  } catch {
+    // reported by the global error toast
+  } finally {
+    receiptBusy.value = false
+  }
+}
+
+async function removeReceipt() {
+  const previous = order.value?.paymentReceipt
+  receiptBusy.value = true
+  try {
+    await orderService.setReceipt(route.params.id, '')
+    dropFile(previous)
+    toast.success('رسید حذف شد')
+    await load()
+  } catch {
+    // reported by the global error toast
+  } finally {
+    receiptBusy.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -222,5 +281,11 @@ onMounted(load)
 .order-detail__summary-row--total { font-weight: 700; color: var(--text-primary); border-top: 1px solid var(--glass-border); margin-top: 4px; padding-top: 10px; }
 .order-detail__coupon, .order-detail__note { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
 .order-detail__transitions { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-detail__receipt-link { display: block; margin-bottom: 8px; }
+.order-detail__receipt { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-border); }
+.order-detail__receipt-actions { margin-top: 10px; align-items: center; }
+.order-detail__upload { position: relative; cursor: pointer; }
+.order-detail__upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.admin-btn-like { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #38814D 0%, #2D6B3E 100%); }
 .order-detail__no-transitions { font-size: 12.5px; color: var(--text-secondary); }
 </style>

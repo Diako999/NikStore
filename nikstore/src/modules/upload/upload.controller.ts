@@ -36,6 +36,7 @@ const ALLOWED_FOLDERS: readonly UploadFolder[] = [
   'categories',
   'banners',
   'logos',
+  'receipts',
 ];
 
 /** `?folder=` comes straight from the query string — the `UploadFolder` type is compile-time only. */
@@ -57,7 +58,9 @@ export class UploadController {
     @UploadedFile() file: Express.Multer.File,
     @Query('folder') folder: UploadFolder = 'products',
   ): Promise<UploadResult> {
-    return this.uploadService.uploadImage(file, assertFolder(folder));
+    const target = assertFolder(folder);
+    // A receipt is shown at full size only, so no thumbnail file is made for it.
+    return this.uploadService.uploadImage(file, target, target !== 'receipts');
   }
 
   @Post('images')

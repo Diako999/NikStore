@@ -64,8 +64,18 @@ body {
   touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background: var(--page-bg);
-  background-attachment: fixed;
-  background-size: cover;
   min-height: 100%;
+}
+html { background: rgb(var(--bg-rgb)); }
+
+/* The page background (gradients) lives on its own fixed layer. `background-attachment: fixed` on
+   the body makes the browser repaint all those gradients on every scroll frame; a fixed layer is
+   painted once and just stays put while the content scrolls. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--page-bg);
+  pointer-events: none;
 }

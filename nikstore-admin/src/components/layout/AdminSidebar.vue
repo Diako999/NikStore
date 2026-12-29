@@ -47,6 +47,8 @@ const logoSrc = computed(() => (mode.value === 'light' ? '/images/logo-dark.png'
 
 function isActive(to) {
   if (to === '/') return route.path === '/'
+  // The sales report lives under /orders but has its own menu entry.
+  if (to === '/orders' && route.path.startsWith('/orders/report')) return false
   return route.path.startsWith(to)
 }
 
@@ -65,6 +67,7 @@ const groups = [
     label: 'فروش',
     items: [
       { label: 'سفارش‌ها', to: '/orders', icon: 'receipt' },
+      { label: 'گزارش فروش', to: '/orders/report', icon: 'receipt' },
       { label: 'تخفیف‌ها', to: '/discounts', icon: 'bag' },
       { label: 'فروش ویژه', to: '/flash-sale', icon: 'star' },
     ],
@@ -72,6 +75,7 @@ const groups = [
   {
     label: 'محتوا',
     items: [
+      { label: 'صفحه اصلی', to: '/home-sections', icon: 'layout' },
       { label: 'بنرها', to: '/banners', icon: 'image' },
       { label: 'پاپ‌آپ‌ها', to: '/popups', icon: 'layout' },
       { label: 'وبلاگ', to: '/blog', icon: 'file-text' },

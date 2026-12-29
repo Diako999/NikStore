@@ -188,14 +188,10 @@ async function onResend() {
   color: var(--text-primary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
   outline: none;
 }
 .otp__box:focus { border-color: var(--brand-light); }
 [data-theme='light'] .otp__box {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
 

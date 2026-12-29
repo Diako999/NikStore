@@ -1,3 +1,4 @@
+import { ProductService } from '../product/product.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { SortOrder } from 'mongoose';
@@ -178,6 +179,12 @@ describe('SearchService', () => {
         { provide: getModelToken(Category.name), useValue: categoryModel },
         { provide: REDIS_CLIENT, useValue: redis },
         { provide: AppLoggerService, useValue: mockLogger },
+        {
+          provide: ProductService,
+          useValue: {
+            attachBulkDiscounts: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 

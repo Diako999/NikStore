@@ -347,9 +347,12 @@ export class ProductService {
     };
   }
 
-  private async attachBulkDiscounts(
-    products: PricableProduct[],
-  ): Promise<void> {
+  /**
+   * Adds `discountPercentage` + `finalPrice` to every product (lean or document) so a card
+   * can show the discount. Public so every endpoint that returns cards (related, wishlist,
+   * search) prices them the same way as the listing. Products need `category` and `brand`.
+   */
+  async attachBulkDiscounts(products: PricableProduct[]): Promise<void> {
     if (!products.length) return;
 
     const activeDiscounts = await this.discountsService.getActiveDiscounts();
@@ -461,8 +464,11 @@ export class ProductService {
 
     for (const product of products) {
       const productId = product._id.toString();
-      const categoryId = product.category?.toString() ?? '';
-      const brandId = product.brand?.toString() ?? '';
+      // category/brand may be populated objects (search) — use their _id then.
+      const refId = (ref: PopulatedIdRef | Types.ObjectId | undefined) =>
+        ref ? String(ref._id ?? ref) : '';
+      const categoryId = refId(product.category);
+      const brandId = refId(product.brand);
 
       const retail = bestDiscount(
         publicMaps,
@@ -605,14 +611,16 @@ export class ProductService {
     };
     if (catIds?.length) filter.category = { $in: catIds };
 
-    return this.productModel
+    const related = await this.productModel
       .find(filter)
       .select(
-        'name slug images thumbnail minPrice maxPrice maxComparePrice totalStock avgRating reviewCount',
+        'name slug images thumbnail minPrice maxPrice maxComparePrice totalStock avgRating reviewCount category brand',
       )
       .sort({ soldCount: -1, createdAt: -1 })
       .limit(limit)
       .lean<ProductDocument[]>();
+    await this.attachBulkDiscounts(related);
+    return related;
   }
 
   // ── Admin ─────────────────────────────────────────────────────

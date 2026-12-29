@@ -22,6 +22,7 @@ import { CreateGuestOrderDto } from './dto/create-guest-order.dto';
 import { CartItem } from '../cart/cart.interface';
 import { createHash, randomBytes } from 'crypto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
+import { SetReceiptDto } from './dto/set-receipt.dto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CartService } from '../cart/cart.service';
 import { ProductService } from '../product/product.service';
@@ -49,6 +50,14 @@ interface ShippingAddressInput {
 interface OrderWithTimestamps {
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+export interface AdminOrderFilters {
+  status?: OrderStatus;
+  paymentStatus?: PaymentStatus;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 interface OrderAdminFilter {
@@ -501,18 +510,8 @@ export class OrderService {
     return order.toObject();
   }
 
-  async adminFindAll(
-    page = 1,
-    limit = 20,
-    filters: {
-      status?: OrderStatus;
-      paymentStatus?: PaymentStatus;
-      search?: string;
-      startDate?: string;
-      endDate?: string;
-    } = {},
-  ) {
-    ({ page, limit } = clampPagination(page, limit));
+  /** Status / payment / date / text filters shared by the order list and the sales report. */
+  private buildAdminFilter(filters: AdminOrderFilters): OrderAdminFilter {
     const filter: OrderAdminFilter = {};
 
     if (filters.status && Object.values(OrderStatus).includes(filters.status))
@@ -548,6 +547,12 @@ export class OrderService {
         { 'items.sku': skuRegex(filters.search) },
       ];
     }
+    return filter;
+  }
+
+  async adminFindAll(page = 1, limit = 20, filters: AdminOrderFilters = {}) {
+    ({ page, limit } = clampPagination(page, limit));
+    const filter = this.buildAdminFilter(filters);
 
     const skip = (page - 1) * limit;
 
@@ -586,6 +591,148 @@ export class OrderService {
     ]);
 
     return { items: orders, total, page, totalPages: Math.ceil(total / limit) };
+  }
+
+  /**
+   * Sales report: one row per order with the customer, the amount and the uploaded receipt,
+   * plus totals, for the same filters as the order list. Rows are capped (newest first);
+   * the totals always cover every matching order.
+   */
+  async adminReport(filters: AdminOrderFilters = {}, rowLimit = 2000) {
+    const filter = this.buildAdminFilter(filters);
+    const cap = Math.min(Math.max(Math.floor(rowLimit) || 1, 1), 5000);
+
+    const [items, totals] = await Promise.all([
+      this.orderModel
+        .find(filter)
+        .select(
+          'orderNumber userId isGuest shippingAddress total discount status paymentStatus paidAt paymentReceipt receiptUploadedAt createdAt',
+        )
+        .sort({ createdAt: -1 })
+        .limit(cap)
+        .populate('userId', 'phone firstName lastName')
+        .lean<OrderDocument[]>(),
+      this.orderModel.aggregate<{
+        count: number;
+        cancelledCount: number;
+        paidCount: number;
+        paidTotal: number;
+        unpaidCount: number;
+        unpaidTotal: number;
+        withReceipt: number;
+      }>([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            count: { $sum: 1 },
+            cancelledCount: {
+              $sum: {
+                $cond: [{ $eq: ['$status', OrderStatus.CANCELLED] }, 1, 0],
+              },
+            },
+            paidCount: {
+              $sum: {
+                $cond: [{ $eq: ['$paymentStatus', PaymentStatus.PAID] }, 1, 0],
+              },
+            },
+            paidTotal: {
+              $sum: {
+                $cond: [
+                  { $eq: ['$paymentStatus', PaymentStatus.PAID] },
+                  '$total',
+                  0,
+                ],
+              },
+            },
+            unpaidCount: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $ne: ['$paymentStatus', PaymentStatus.PAID] },
+                      { $ne: ['$status', OrderStatus.CANCELLED] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            unpaidTotal: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $ne: ['$paymentStatus', PaymentStatus.PAID] },
+                      { $ne: ['$status', OrderStatus.CANCELLED] },
+                    ],
+                  },
+                  '$total',
+                  0,
+                ],
+              },
+            },
+            withReceipt: {
+              $sum: {
+                $cond: [
+                  {
+                    $gt: [
+                      { $strLenCP: { $ifNull: ['$paymentReceipt', ''] } },
+                      0,
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+        { $project: { _id: 0 } },
+      ]),
+    ]);
+
+    const summary = totals[0] ?? {
+      count: 0,
+      cancelledCount: 0,
+      paidCount: 0,
+      paidTotal: 0,
+      unpaidCount: 0,
+      unpaidTotal: 0,
+      withReceipt: 0,
+    };
+    return { items, summary, truncated: summary.count > items.length };
+  }
+
+  /** Attach (or, with an empty url, remove) the payment receipt image of an order. */
+  async setReceipt(
+    orderId: string,
+    dto: SetReceiptDto,
+  ): Promise<OrderDocument> {
+    this.assertId(orderId);
+    const receiptUrl = dto.receiptUrl ?? '';
+    const order = await this.orderModel
+      .findByIdAndUpdate(
+        orderId,
+        {
+          paymentReceipt: receiptUrl,
+          receiptUploadedAt: receiptUrl ? new Date() : null,
+        },
+        { new: true },
+      )
+      .select('-__v')
+      .populate('userId', 'phone firstName lastName')
+      .lean<OrderDocument>();
+    if (!order) throw new NotFoundException('سفارش یافت نشد');
+    this.logger.log(
+      receiptUrl ? 'Order receipt attached' : 'Order receipt removed',
+      {
+        orderId,
+        orderNumber: order.orderNumber,
+      },
+    );
+    return order;
   }
 
   async adminFindById(orderId: string): Promise<OrderDocument> {

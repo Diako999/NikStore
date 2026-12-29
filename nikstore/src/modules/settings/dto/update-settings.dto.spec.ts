@@ -80,3 +80,17 @@ describe('UpdateSettingsDto links', () => {
     ).toBe(true);
   });
 });
+
+describe('UpdateSettingsDto sms.kavenegarApiKey', () => {
+  const withKey = (kavenegarApiKey: string) =>
+    errors({ sms: { kavenegarApiKey } });
+
+  it('accepts a long real-world key (was capped at 64 characters)', async () => {
+    expect(await withKey('a'.repeat(120))).toHaveLength(0);
+    expect(await withKey('b'.repeat(512))).toHaveLength(0);
+  });
+
+  it('still rejects an absurdly long value', async () => {
+    expect(await withKey('c'.repeat(513))).not.toHaveLength(0);
+  });
+});
