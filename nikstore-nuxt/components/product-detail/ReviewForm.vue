@@ -23,9 +23,9 @@
       class="review-form__textarea"
       rows="4"
       maxlength="1000"
-      placeholder="تجربه خود را از این محصول بنویسید (حداقل ۲۰ کاراکتر)..."
+      placeholder="تجربه خود را از این محصول بنویسید (حداقل ۵ کاراکتر)..."
     />
-    <span class="review-form__hint" :class="{ 'review-form__hint--ok': body.length >= 20 }">
+    <span class="review-form__hint" :class="{ 'review-form__hint--ok': body.length >= 5 }">
       {{ toPersianDigits(body.length) }} / ۱۰۰۰
     </span>
 
@@ -53,7 +53,7 @@ const rating = ref(0)
 const title = ref('')
 const body = ref('')
 
-const canSubmit = computed(() => rating.value > 0 && body.value.length >= 20)
+const canSubmit = computed(() => rating.value > 0 && body.value.length >= 5)
 
 function submit() {
   if (!canSubmit.value) return

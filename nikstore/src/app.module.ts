@@ -92,6 +92,10 @@ import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware
         KAVENEGAR_SENDER: Joi.string().optional().allow(''),
         KAVENEGAR_OTP_TEMPLATE: Joi.string().optional().allow(''),
         ALLOWED_ORIGINS: Joi.string().required(),
+        // Web Push (phone notifications). Generate with `npx web-push generate-vapid-keys`.
+        VAPID_PUBLIC_KEY: Joi.string().optional().allow(''),
+        VAPID_PRIVATE_KEY: Joi.string().optional().allow(''),
+        VAPID_SUBJECT: Joi.string().optional().allow(''),
         // Hours an unpaid order may stay pending before it is auto-cancelled
         ORDER_UNPAID_EXPIRY_HOURS: Joi.number().positive().default(48),
       }),

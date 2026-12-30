@@ -327,21 +327,31 @@ const galleryImages = computed(() => {
 const categoryName = computed(() => product.value.category?.name ?? '')
 
 const qty = ref(1)
-const maxQty = computed(() => Math.min(selectedVariant.value?.stock ?? 1, 10))
-const canAddToCart = computed(() => !!selectedVariant.value && selectedVariant.value.stock > 0)
+const cartStore = useCartStore()
+// How many of the chosen variant the customer can still add: the shop's real stock minus what the
+// cart already holds of it. The stepper and the add button can never go past that.
+const inCartQty = computed(() => {
+  cartStore.loadFromStorage()
+  const v = selectedVariant.value
+  return cartStore.items.find((i) => i.productId === product.value._id && i.variantId === v?._id)?.qty ?? 0
+})
+const remainingStock = computed(() => Math.max(0, (selectedVariant.value?.stock ?? 0) - inCartQty.value))
+const maxQty = computed(() => Math.max(1, remainingStock.value))
+watch(maxQty, (m) => { if (qty.value > m) qty.value = m })
+const canAddToCart = computed(() => !!selectedVariant.value && remainingStock.value > 0)
 const ctaLabel = computed(() => {
-  if (!attributeKeys.value.length) return canAddToCart.value ? 'افزودن به سبد خرید' : 'ناموجود'
+  if (!attributeKeys.value.length) return canAddToCart.value ? 'افزودن به سبد خرید' : (selectedVariant.value?.stock > 0 ? 'حداکثر موجودی در سبد شما است' : 'ناموجود')
   if (!selectedVariant.value) return 'انتخاب گزینه‌ها'
-  return selectedVariant.value.stock > 0 ? 'افزودن به سبد خرید' : 'ناموجود'
+  if (selectedVariant.value.stock <= 0) return 'ناموجود'
+  return remainingStock.value > 0 ? 'افزودن به سبد خرید' : 'حداکثر موجودی در سبد شما است'
 })
 
-const cartStore = useCartStore()
 const justAdded = ref(null)
 let addedTimer = null
 function addToCart() {
   if (!canAddToCart.value) return
   const variantLabel = attributeKeys.value.map((k) => `${k}: ${selected[k]}`).join('، ') || null
-  cartStore.addItem({
+  const added = cartStore.addItem({
     productId: product.value._id,
     variantId: selectedVariant.value._id,
     name: product.value.name,
@@ -350,7 +360,10 @@ function addToCart() {
     slug: product.value.slug,
     variant: variantLabel,
     qty: qty.value,
+    stock: selectedVariant.value.stock,
   })
+  if (!added) return
+  qty.value = 1
   justAdded.value = true
   clearTimeout(addedTimer)
   addedTimer = setTimeout(() => { justAdded.value = false }, 2200)

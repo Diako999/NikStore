@@ -4,6 +4,8 @@ import { setTokenProvider } from '~/services/http.service'
 import { authService } from '~/services/auth.service'
 import { userService } from '~/services/user.service'
 import { useWishlistStore } from '~/stores/wishlist.store'
+import { useNotificationStore } from '~/stores/notification.store'
+import { disablePush } from '~/utils/push'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -29,12 +31,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
+    // While the token is still valid: stop this device receiving this account's phone notifications.
+    await disablePush().catch(() => {})
     try {
       await authService.logout()
     } finally {
       token.value = null
       user.value = null
       useWishlistStore().resetToGuest()
+      useNotificationStore().reset()
     }
   }
 

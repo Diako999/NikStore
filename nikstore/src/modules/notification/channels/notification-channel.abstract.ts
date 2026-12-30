@@ -10,5 +10,11 @@ export abstract class SmsNotificationChannel {
 }
 
 export abstract class PushNotificationChannel {
+  /** Push to every device the given user has allowed notifications on. */
   abstract send(payload: ChannelPayload): Promise<void>;
+  /** The same message to many users at once (admin broadcasts). `payload.userId` is ignored. */
+  abstract sendToUsers(
+    userIds: string[],
+    payload: Omit<ChannelPayload, 'userId'>,
+  ): Promise<void>;
 }

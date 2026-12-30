@@ -94,14 +94,7 @@
           <input v-model="addressForm.title" class="field__input" type="text" placeholder="مثلاً خانه، محل کار">
         </label>
         <div class="form__row">
-          <label class="field">
-            <span class="field__label">استان</span>
-            <input v-model="addressForm.province" class="field__input" type="text">
-          </label>
-          <label class="field">
-            <span class="field__label">شهر</span>
-            <input v-model="addressForm.city" class="field__input" type="text">
-          </label>
+          <ProvinceCitySelect v-model:province="addressForm.province" v-model:city="addressForm.city" variant="field" />
         </div>
         <label class="field">
           <span class="field__label">خیابان</span>
@@ -146,6 +139,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
+import ProvinceCitySelect from '~/components/checkout/ProvinceCitySelect.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import { userService } from '~/services/user.service'
 import { useAuthStore } from '~/stores/auth.store'

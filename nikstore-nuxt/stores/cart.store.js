@@ -58,15 +58,32 @@ export const useCartStore = defineStore('cart', () => {
 
   const sameLine = (i, productId, variantId) => i.productId === productId && i.variantId === variantId
 
-  function addItem({ productId, variantId, name, image, price, slug, variant = null, qty = 1 }) {
-    if (!productId || !variantId) return
+  // A customer can never hold more of a variant than the shop has. `stock` is remembered on the
+  // line (when the page knows it) and caps every later change; refreshPrices() keeps it current.
+  const hasStock = (stock) => Number.isFinite(stock) && stock >= 0
+
+  /** True when one more of this line would be more than the shop has. */
+  const atStockLimit = (line) => hasStock(line?.stock) && line.qty >= line.stock
+
+  /**
+   * Adds `qty` of a variant, never going past `stock`. Returns how many were actually added, so
+   * the caller can say "only N left" when it is fewer than asked.
+   */
+  function addItem({ productId, variantId, name, image, price, slug, variant = null, qty = 1, stock = null }) {
+    if (!productId || !variantId) return 0
     loadFromStorage()
     const existing = items.value.find((i) => sameLine(i, productId, variantId))
+    const known = hasStock(stock) ? stock : existing?.stock
+    const room = hasStock(known) ? Math.max(0, known - (existing?.qty ?? 0)) : Infinity
+    const add = Math.min(qty, room)
+    if (add <= 0) return 0
     if (existing) {
-      existing.qty += qty
+      existing.qty += add
+      if (hasStock(stock)) existing.stock = stock
     } else {
-      items.value.push({ productId, variantId, name, image, price, slug, variant, qty })
+      items.value.push({ productId, variantId, name, image, price, slug, variant, qty: add, stock: hasStock(stock) ? stock : null })
     }
+    return add
   }
 
   function removeItem(productId, variantId) {
@@ -78,7 +95,7 @@ export const useCartStore = defineStore('cart', () => {
     const line = items.value.find((i) => sameLine(i, productId, variantId))
     if (!line) return
     if (qty <= 0) return removeItem(productId, variantId)
-    line.qty = qty
+    line.qty = hasStock(line.stock) ? Math.min(qty, line.stock) : qty
   }
 
   function clear() {
@@ -91,6 +108,8 @@ export const useCartStore = defineStore('cart', () => {
   // changed in the admin can leave a stale price in the cart. This re-reads each product's live
   // variant price, corrects the lines, and remembers what changed so the page can say so.
   const priceChanges = ref([])
+  // Lines trimmed (or dropped, `to: 0`) because the shop has fewer in stock than the cart held.
+  const stockChanges = ref([])
   const defaultFetchProduct = (slug) => $fetch(`/api/v1/products/slug/${encodeURIComponent(slug)}`)
 
   async function refreshPrices(fetchProduct = defaultFetchProduct) {
@@ -105,9 +124,21 @@ export const useCartStore = defineStore('cart', () => {
     }))
     const bySlug = new Map(loaded)
     const changes = []
-    for (const line of items.value) {
+    const trimmed = []
+    for (const line of [...items.value]) {
       const variant = (bySlug.get(line.slug)?.variants ?? []).find((v) => v._id === line.variantId)
       if (!variant) continue
+      if (typeof variant.stock === 'number') {
+        line.stock = Math.max(0, variant.stock)
+        if (line.qty > line.stock) {
+          trimmed.push({ name: line.name, from: line.qty, to: line.stock })
+          if (line.stock === 0) {
+            removeItem(line.productId, line.variantId)
+            continue // gone from the cart — no price notice for it
+          }
+          line.qty = line.stock
+        }
+      }
       const live = typeof variant.finalPrice === 'number' ? variant.finalPrice : variant.price
       if (Number.isFinite(live) && live !== line.price) {
         changes.push({ name: line.name, from: line.price, to: live })
@@ -115,15 +146,17 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     priceChanges.value = changes
+    stockChanges.value = trimmed
     return changes
   }
 
   function dismissPriceChanges() {
     priceChanges.value = []
+    stockChanges.value = []
   }
 
   return {
-    items: skipHydrate(items), totalCount, totalPrice, priceChanges,
-    loadFromStorage, addItem, removeItem, updateQty, clear, refreshPrices, dismissPriceChanges,
+    items: skipHydrate(items), totalCount, totalPrice, priceChanges, stockChanges,
+    atStockLimit, loadFromStorage, addItem, removeItem, updateQty, clear, refreshPrices, dismissPriceChanges,
   }
 })
