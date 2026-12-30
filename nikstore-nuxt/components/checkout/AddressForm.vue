@@ -16,15 +16,7 @@
         <input v-model.trim="form.recipientPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxxx" required>
       </label>
 
-      <label class="addr-field">
-        <span>استان</span>
-        <input v-model.trim="form.province" type="text" required maxlength="50">
-      </label>
-
-      <label class="addr-field">
-        <span>شهر</span>
-        <input v-model.trim="form.city" type="text" required maxlength="50">
-      </label>
+      <ProvinceCitySelect v-model:province="form.province" v-model:city="form.city" variant="addr" required />
 
       <label class="addr-field addr-field--full">
         <span>خیابان</span>
@@ -60,6 +52,7 @@
 
 <script setup>
 import { reactive } from 'vue'
+import ProvinceCitySelect from '~/components/checkout/ProvinceCitySelect.vue'
 
 const props = defineProps({
   submitting: { type: Boolean, default: false },

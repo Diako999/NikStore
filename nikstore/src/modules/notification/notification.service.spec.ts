@@ -167,6 +167,10 @@ interface MockSmsChannel {
 
 interface MockPushChannel {
   send: jest.Mock<Promise<void>, [ChannelPayload]>;
+  sendToUsers: jest.Mock<
+    Promise<void>,
+    [string[], Omit<ChannelPayload, 'userId'>]
+  >;
 }
 
 describe('NotificationService', () => {
@@ -260,6 +264,9 @@ describe('NotificationService', () => {
     pushChannel = {
       send: jest
         .fn<Promise<void>, [ChannelPayload]>()
+        .mockResolvedValue(undefined),
+      sendToUsers: jest
+        .fn<Promise<void>, [string[], Omit<ChannelPayload, 'userId'>]>()
         .mockResolvedValue(undefined),
     };
     gateway = { emitToUser: jest.fn(), emitBroadcast: jest.fn() };
@@ -428,6 +435,23 @@ describe('NotificationService', () => {
           expect.objectContaining({ type: NotificationType.SYSTEM }),
         ]),
         { ordered: false },
+      );
+    });
+
+    it("also pushes the broadcast to every active user's phone", async () => {
+      const users: UserRow[] = [
+        { _id: new Types.ObjectId() },
+        { _id: new Types.ObjectId() },
+      ];
+      notifModel.db.model.mockReturnValue(mockUserSubModel(users));
+      await service.adminBroadcast({
+        type: NotificationType.PROMO,
+        title: 'تخفیف',
+        body: 'متن',
+      });
+      expect(pushChannel.sendToUsers).toHaveBeenCalledWith(
+        users.map((u) => u._id?.toString()),
+        expect.objectContaining({ title: 'تخفیف', body: 'متن' }),
       );
     });
 

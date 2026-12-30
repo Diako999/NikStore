@@ -26,7 +26,7 @@ export class CreateReviewDto {
   title?: string;
 
   @IsString()
-  @MinLength(20)
+  @MinLength(5)
   @MaxLength(1000)
   body: string;
 

@@ -18,7 +18,9 @@
       <div v-if="saveError" class="settings-view__banner settings-view__banner--error">{{ saveError }}</div>
       <div v-if="saved" class="settings-view__banner settings-view__banner--success">تغییرات ذخیره شد</div>
 
-      <div class="settings-view__grid">
+      <AdminTabs v-model="tab" :tabs="tabs" label="بخش‌های تنظیمات" />
+
+      <div v-show="tab === 'general'" class="settings-view__grid" role="tabpanel">
         <AdminCard title="اطلاعات عمومی">
           <div class="settings-view__fields">
             <AdminInput v-model="form.siteName" label="نام فروشگاه" :disabled="readOnly" />
@@ -36,6 +38,20 @@
           </div>
         </AdminCard>
 
+        <AdminCard title="نوار اعلان">
+          <div class="settings-view__fields">
+            <ToggleField v-model="form.announcementBar.isActive" label="نمایش نوار اعلان" :disabled="readOnly" />
+            <AdminInput v-model="form.announcementBar.text" label="متن اعلان" :disabled="readOnly" />
+            <div class="settings-view__row">
+              <AdminInput v-model="form.announcementBar.bgColor" label="رنگ پس‌زمینه" :disabled="readOnly" />
+              <AdminInput v-model="form.announcementBar.textColor" label="رنگ متن" :disabled="readOnly" />
+            </div>
+            <AdminInput v-model="form.announcementBar.link" label="لینک" :disabled="readOnly" />
+          </div>
+        </AdminCard>
+      </div>
+
+      <div v-show="tab === 'seo'" class="settings-view__grid" role="tabpanel">
         <AdminCard title="سئو">
           <div class="settings-view__fields">
             <AdminTextarea v-model="form.description" label="توضیحات متا" :rows="3" :disabled="readOnly" />
@@ -43,18 +59,9 @@
             <AdminInput v-model="form.ogImage" label="تصویر Open Graph" :disabled="readOnly" />
           </div>
         </AdminCard>
+      </div>
 
-        <AdminCard title="شبکه‌های اجتماعی">
-          <div class="settings-view__fields settings-view__fields--grid">
-            <AdminInput v-model="form.social.instagram" label="اینستاگرام" :disabled="readOnly" />
-            <AdminInput v-model="form.social.telegram" label="تلگرام" :disabled="readOnly" />
-            <AdminInput v-model="form.social.twitter" label="ایکس (توییتر)" :disabled="readOnly" />
-            <AdminInput v-model="form.social.whatsapp" label="واتس‌اپ" :disabled="readOnly" />
-            <AdminInput v-model="form.social.linkedin" label="لینکدین" :disabled="readOnly" />
-            <AdminInput v-model="form.social.youtube" label="یوتیوب" :disabled="readOnly" />
-          </div>
-        </AdminCard>
-
+      <div v-show="tab === 'contact'" class="settings-view__grid" role="tabpanel">
         <AdminCard title="اطلاعات تماس">
           <div class="settings-view__fields">
             <AdminInput v-model="form.phone" label="تلفن ثابت" :disabled="readOnly" />
@@ -73,6 +80,17 @@
                 <AdminInput v-model="form.mobiles[index]" :disabled="readOnly" />
               </template>
             </ListEditor>
+          </div>
+        </AdminCard>
+
+        <AdminCard title="شبکه‌های اجتماعی">
+          <div class="settings-view__fields settings-view__fields--grid">
+            <AdminInput v-model="form.social.instagram" label="اینستاگرام" :disabled="readOnly" />
+            <AdminInput v-model="form.social.telegram" label="تلگرام" :disabled="readOnly" />
+            <AdminInput v-model="form.social.twitter" label="ایکس (توییتر)" :disabled="readOnly" />
+            <AdminInput v-model="form.social.whatsapp" label="واتس‌اپ" :disabled="readOnly" />
+            <AdminInput v-model="form.social.linkedin" label="لینکدین" :disabled="readOnly" />
+            <AdminInput v-model="form.social.youtube" label="یوتیوب" :disabled="readOnly" />
           </div>
         </AdminCard>
 
@@ -97,7 +115,9 @@
             </ListEditor>
           </div>
         </AdminCard>
+      </div>
 
+      <div v-show="tab === 'sales'" class="settings-view__grid" role="tabpanel">
         <AdminCard title="ثبت‌نام کاربران">
           <p class="settings-view__hint">
             تا زمانی که پیامک تایید (OTP) فعال نشده، ثبت‌نام کاربران جدید بسته بماند. مشتریان بدون حساب هم می‌توانند سفارش دهند.
@@ -134,22 +154,9 @@
             <AdminInput v-model="form.sms.kavenegarOtpTemplate" label="نام قالب OTP" :disabled="readOnly" />
           </div>
         </AdminCard>
-
-        <AdminCard title="نوار اعلان">
-          <div class="settings-view__fields">
-            <ToggleField v-model="form.announcementBar.isActive" label="نمایش نوار اعلان" :disabled="readOnly" />
-            <AdminInput v-model="form.announcementBar.text" label="متن اعلان" :disabled="readOnly" />
-            <div class="settings-view__row">
-              <AdminInput v-model="form.announcementBar.bgColor" label="رنگ پس‌زمینه" :disabled="readOnly" />
-              <AdminInput v-model="form.announcementBar.textColor" label="رنگ متن" :disabled="readOnly" />
-            </div>
-            <AdminInput v-model="form.announcementBar.link" label="لینک" :disabled="readOnly" />
-          </div>
-        </AdminCard>
-
       </div>
 
-      <AdminCard v-if="auth.isSuperAdmin" title="سیستم">
+      <AdminCard v-if="auth.isSuperAdmin" v-show="tab === 'system'" title="سیستم">
         <div class="settings-view__system">
           <div class="settings-view__system-info">
             <p v-if="health">
@@ -185,6 +192,7 @@ import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import AdminBadge from '../../components/common/AdminBadge.vue'
+import AdminTabs from '../../components/common/AdminTabs.vue'
 import { settingsService } from '../../services/settings.service'
 import { adminService } from '../../services/admin.service'
 import { useAuthStore } from '../../stores/auth.store'
@@ -255,6 +263,15 @@ const ToggleField = {
 
 const auth = useAuthStore()
 const readOnly = computed(() => !auth.isSuperAdmin)
+
+const tab = ref('general')
+const tabs = computed(() => [
+  { key: 'general', label: 'عمومی و ظاهر' },
+  { key: 'seo', label: 'سئو' },
+  { key: 'contact', label: 'تماس و شبکه‌ها' },
+  { key: 'sales', label: 'ثبت‌نام، پرداخت و پیامک' },
+  ...(auth.isSuperAdmin ? [{ key: 'system', label: 'سیستم' }] : []),
+])
 
 const form = ref(null)
 const loading = ref(true)

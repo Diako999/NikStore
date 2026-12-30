@@ -1,13 +1,25 @@
 <template>
-  <div v-if="cart.priceChanges.length" class="pcn" role="status">
+  <div v-if="cart.priceChanges.length || cart.stockChanges.length" class="pcn" role="status">
     <div class="pcn__body">
-      <p class="pcn__title">قیمت برخی کالاها تغییر کرده است</p>
-      <ul class="pcn__list">
-        <li v-for="c in cart.priceChanges" :key="c.name + c.from">
-          {{ c.name }}: <s>{{ formatPrice(c.from) }}</s> ← <strong>{{ formatPrice(c.to) }}</strong>
-        </li>
-      </ul>
-      <p class="pcn__hint">سبد خرید با آخرین قیمت‌ها به‌روز شد.</p>
+      <template v-if="cart.priceChanges.length">
+        <p class="pcn__title">قیمت برخی کالاها تغییر کرده است</p>
+        <ul class="pcn__list">
+          <li v-for="c in cart.priceChanges" :key="c.name + c.from">
+            {{ c.name }}: <s>{{ formatPrice(c.from) }}</s> ← <strong>{{ formatPrice(c.to) }}</strong>
+          </li>
+        </ul>
+        <p class="pcn__hint">سبد خرید با آخرین قیمت‌ها به‌روز شد.</p>
+      </template>
+      <template v-if="cart.stockChanges.length">
+        <p class="pcn__title">موجودی برخی کالاها کمتر از تعداد سبد شما است</p>
+        <ul class="pcn__list">
+          <li v-for="c in cart.stockChanges" :key="c.name + c.from">
+            {{ c.name }}:
+            <template v-if="c.to === 0">دیگر موجود نیست و از سبد حذف شد</template>
+            <template v-else>فقط {{ toPersianDigits(c.to) }} عدد موجود است (تعداد از {{ toPersianDigits(c.from) }} به {{ toPersianDigits(c.to) }} کاهش یافت)</template>
+          </li>
+        </ul>
+      </template>
     </div>
     <button type="button" class="pcn__x" aria-label="بستن" @click="cart.dismissPriceChanges()">×</button>
   </div>
@@ -15,7 +27,7 @@
 
 <script setup>
 import { useCartStore } from '~/stores/cart.store'
-import { formatPrice } from '~/utils/format'
+import { formatPrice, toPersianDigits } from '~/utils/format'
 
 // Shown on the cart and checkout pages after the cart was re-priced against the live catalog.
 const cart = useCartStore()

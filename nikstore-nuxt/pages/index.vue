@@ -1,41 +1,41 @@
 <template>
-  <div ref="rootEl" :style="{ '--ann-offset': (annActive ? 39 : 0) + 'px' }">
-    <!-- Hero spacer — reserves the fixed hero's height in normal document
-         flow so the page has room to scroll before .sheet catches up to it. -->
-    <div class="hero-spacer" aria-hidden="true" />
-
-    <!-- Hero — fixed to the viewport; .sheet scrolls up and over it -->
-    <HeroBanner
-      class="home-hero"
-      :image-dark="heroImageDark"
-      :image-light="heroImageLight"
-      position-dark="50% 15%"
-      position-light="50% 40%"
-      :mode="mode"
-    >
-      <div class="hero-copy">
-        <h1 class="hero-wordmark">{{ settings.heroTitle || settings.siteName }}</h1>
+  <div ref="rootEl">
+    <!-- Icon row: a zero-height sticky anchor, so it starts just under the announcement bar and
+         then stays at the top of the screen (above the hero and the sheet) for the whole scroll. -->
+    <div class="topbar-anchor">
+      <div class="topbar">
+        <BrandMark />
+        <div class="top-actions">
+          <IconButton type="button" :aria-label="mode === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'" @click="toggleTheme">
+            <Transition name="theme-swap" mode="out-in">
+              <AppIcon :key="mode" :name="mode === 'dark' ? 'sun' : 'moon'" :size="17" :stroke-width="2" />
+            </Transition>
+          </IconButton>
+          <IconButton as="NuxtLink" to="/user/favorites" :dot="wishDot" aria-label="علاقه‌مندی‌ها">
+            <AppIcon name="heart" :size="17" :stroke-width="2" />
+          </IconButton>
+          <IconButton as="NuxtLink" to="/cart" aria-label="سبد خرید">
+            <AppIcon name="bag" :size="17" :stroke-width="2" />
+          </IconButton>
+        </div>
       </div>
-    </HeroBanner>
+    </div>
 
-    <!-- Top nav — fixed above both the hero and the sheet, so it stays
-         visible through the whole scroll instead of getting covered along
-         with the rest of the hero. -->
-    <div class="topbar">
-      <BrandMark />
-      <div class="top-actions">
-        <IconButton type="button" :aria-label="mode === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'" @click="toggleTheme">
-          <Transition name="theme-swap" mode="out-in">
-            <AppIcon :key="mode" :name="mode === 'dark' ? 'sun' : 'moon'" :size="17" :stroke-width="2" />
-          </Transition>
-        </IconButton>
-        <IconButton as="NuxtLink" to="/user/favorites" :dot="wishDot" aria-label="علاقه‌مندی‌ها">
-          <AppIcon name="heart" :size="17" :stroke-width="2" />
-        </IconButton>
-        <IconButton as="NuxtLink" to="/cart" aria-label="سبد خرید">
-          <AppIcon name="bag" :size="17" :stroke-width="2" />
-        </IconButton>
-      </div>
+    <!-- Hero — sticky: it scrolls up over the announcement bar, then stays pinned while the
+         sheet below slides up over it. -->
+    <div class="hero-wrap">
+      <HeroBanner
+        class="home-hero"
+        :image-dark="heroImageDark"
+        :image-light="heroImageLight"
+        position-dark="50% 15%"
+        position-light="50% 40%"
+        :mode="mode"
+      >
+        <div class="hero-copy">
+          <h1 class="hero-wordmark">{{ settings.heroTitle || settings.siteName }}</h1>
+        </div>
+      </HeroBanner>
     </div>
 
     <div class="sheet">
@@ -146,7 +146,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from '~/components/icons/AppIcon.vue'
 import BrandMark from '~/components/ui/BrandMark.vue'
 import IconButton from '~/components/ui/IconButton.vue'
@@ -157,7 +157,6 @@ import GlassBanner from '~/components/ui/GlassBanner.vue'
 import SectionHead from '~/components/ui/SectionHead.vue'
 import ProductCard from '~/components/ui/ProductCard.vue'
 import { toCardProduct } from '~/utils/productCard'
-import { activeAnnouncement } from '~/utils/announcement'
 import TrustStrip from '~/components/ui/TrustStrip.vue'
 import OfferCountdown from '~/components/ui/OfferCountdown.vue'
 import { offerSubtitle } from '~/utils/offer'
@@ -180,16 +179,6 @@ onMounted(() => {
 // bundled defaults when unset ──
 const { settings } = useSiteSettings()
 
-// The announcement bar (if the admin turned it on) sits at the very top of the page. The hero and
-// the icon row are position:fixed, so they start below it and follow it up as the page scrolls
-// (--ann-offset), instead of being drawn over its text. Its real height is measured after mount;
-// until then a single line is assumed.
-const annActive = computed(() => !!activeAnnouncement(settings.value))
-let annHeight = 39
-function measureAnnouncement() {
-  annHeight = document.querySelector('.ann')?.offsetHeight || 39
-  applyScroll()
-}
 const heroImageDark = computed(() => settings.value.heroImageDark || '/images/hero-photo.jpg')
 const heroImageLight = computed(() => settings.value.heroImageLight || '/images/hero-photo-light.jpg')
 
@@ -294,8 +283,8 @@ let scrollTicking = false
 
 // Scrolling must not make Vue re-render this (large) page, so nothing reactive is touched here:
 // the scroll position is written straight onto the page element as CSS variables, and the
-// stylesheet turns them into the sheet's corner radius, the logo fill, the progress bar and the
-// hero's offset below the announcement bar — transforms only, no layout work per frame.
+// stylesheet turns them into the sheet's corner radius, the logo fill and the progress bar.
+// (The hero and the announcement bar are plain CSS `position: sticky`, no script involved.)
 function applyScroll() {
   const el = rootEl.value
   if (!el) return
@@ -304,7 +293,6 @@ function applyScroll() {
   const max = document.documentElement.scrollHeight - window.innerHeight
   el.style.setProperty('--hero-p', hero.toFixed(3))
   el.style.setProperty('--scroll-p', (max > 0 ? Math.min(1, Math.max(0, y / max)) : 0).toFixed(4))
-  el.style.setProperty('--ann-offset', (annActive.value ? Math.max(0, annHeight - y) : 0).toFixed(1) + 'px')
 }
 
 function onScroll() {
@@ -317,16 +305,12 @@ function onScroll() {
 }
 
 onMounted(() => {
-  measureAnnouncement()
+  applyScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', measureAnnouncement)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', measureAnnouncement)
 })
-watch(annActive, () => nextTick(measureAnnouncement))
-
 const trustItems = [
   { icon: 'shield', label: 'ضمانت اصالت' },
   { icon: 'card', label: 'پرداخت امن با ادمین' },
@@ -334,38 +318,48 @@ const trustItems = [
 </script>
 
 <style scoped>
-/* Fixed hero + sliding sheet — the hero is pinned to the viewport (not
-   sticky: a sticky element's "stuck" range is bounded by its own parent's
-   height, and since hero's parent here is the whole page, sticky made it
-   stay pinned for the entire scroll instead of just the reveal zone).
-   .hero-spacer reserves the hero's height in normal document flow; .sheet
-   then starts in ordinary flow right at the spacer's end (no negative
-   margin) and, being normal-flow content, slides upward with scroll while
-   the fixed hero stays put — naturally covering it as the user scrolls,
-   with no JS needed for the cover itself. */
-.hero-spacer {
-  /* Sits directly behind the fixed hero at the exact same position, so the
-     tiny triangular gaps its rounded bottom corners cut away show this
-     same glass tone instead of the raw page background — otherwise those
-     slivers read as a mismatched color against the sheet's glass tint,
-     which is what the rest of the page actually looks like. */
-  height: 420px;
-  background: var(--glass-strong);
-}
-.home-hero {
-  position: fixed;
+/* Sticky hero + sliding sheet. The hero (.hero-wrap) is a sticky block in normal flow: it
+   scrolls up over the announcement bar, then pins to the top, and the .sheet — ordinary content
+   after it — slides up over it. All of it is native scrolling (no scroll script), so the
+   announcement bar, hero and sheet always move together. */
+.hero-wrap {
+  /* Sticky, in normal flow: it starts below the announcement bar and scrolls up over it, then
+     pins to the top. Its background matches the sheet's, so the cut-away corners of the rounded
+     hero show the same tone as the sheet that slides up under them. */
+  position: sticky;
   top: 0;
-  transform: translate3d(0, var(--ann-offset, 0px), 0);
-  inset-inline: 0;
-  z-index: 0;
+  z-index: 1;
   height: 420px;
   max-width: 480px;
   margin-inline: auto;
+  background: linear-gradient(var(--glass-strong), var(--glass-strong)), rgb(var(--bg-rgb));
+}
+.home-hero {
+  height: 100%;
   border-radius: 0 0 40px 40px;
 }
+/* The bottom of the hero melts into the sheet's own tone so the photo never ends in a hard edge as
+   the sheet slides over it. The melting band grows smoothly with the scroll, from about 1% of the
+   hero's height at the top of the page to 30% once the sheet covers it. The layer is painted once
+   at its full 30% size and only *scaled* (a GPU transform driven by --hero-p), so scrolling costs
+   no repainting — fading the whole hero's opacity every frame did, and made the scroll stutter. */
+.hero-wrap::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(var(--glass-strong), var(--glass-strong)), rgb(var(--bg-rgb));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
+  mask-image: linear-gradient(to bottom, transparent, #000);
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.034 + var(--hero-p, 0) * 0.966));
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { .hero-wrap::after { transform: none; } }
 .sheet {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   overflow: hidden;
   /* Solid tint instead of a blurred see-through: a big backdrop blur over the hero photo has to be
      recomputed every frame while the sheet slides, which is what made scrolling stutter. */
@@ -391,14 +385,18 @@ const trustItems = [
 }
 [dir='rtl'] .scroll-progress { transform-origin: 100% 50%; }
 
-.topbar {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  transform: translate3d(0, var(--ann-offset, 0px), 0);
-  inset-inline: 18px;
-  z-index: 2;
-  max-width: 444px;
+.topbar-anchor {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 0;
+  max-width: 480px;
   margin-inline: auto;
+}
+.topbar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  inset-inline: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -28,6 +28,8 @@ import { JwtRefreshPayload } from './interfaces/jwt-payload.interface';
 import type { UserDocument } from '../user/entities/user.schema';
 import { UserRole } from '../user/entities/user.schema';
 
+import { SESSION_TTL_MS } from './session.constants';
+
 const COOKIE_NAME = 'refresh_token';
 const COOKIE_PATH = '/api/v1/auth';
 
@@ -61,7 +63,7 @@ export class AuthController {
       httpOnly: true,
       secure,
       sameSite,
-      maxAge: 30 * 24 * 60 * 60 * 1000,
+      maxAge: SESSION_TTL_MS,
       path: COOKIE_PATH,
     });
   }

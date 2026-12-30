@@ -14,9 +14,12 @@
 
     <div v-if="loading" class="product-form__loading">در حال بارگذاری...</div>
 
-    <div v-else class="product-form__grid">
+    <template v-else>
+    <AdminTabs v-model="tab" :tabs="tabs" label="بخش‌های فرم محصول" />
+
+    <div class="product-form__grid">
       <div class="product-form__main">
-        <AdminCard title="اطلاعات پایه">
+        <AdminCard v-show="tab === 'info'" title="اطلاعات پایه">
           <div class="product-form__row">
             <AdminInput label="نام محصول" v-model="form.name" placeholder="مثلاً پیراهن مردانه کلاسیک" :error="errors.name" @blur="autoSlug" />
             <AdminInput label="اسلاگ (URL)" v-model="form.slug" placeholder="اختیاری، خودکار ساخته می‌شود" />
@@ -29,15 +32,15 @@
           <AdminTextarea label="توضیحات کامل" v-model="form.description" :rows="6" placeholder="توضیحات کامل محصول" />
         </AdminCard>
 
-        <AdminCard title="تصاویر محصول">
+        <AdminCard v-show="tab === 'media'" title="تصاویر محصول">
           <ImageUploader v-model="form.images" folder="products" />
         </AdminCard>
 
-        <AdminCard title="ترکیب‌های رنگ و سایز (واریانت‌ها)">
+        <AdminCard v-show="tab === 'media'" title="ترکیب‌های رنگ و سایز (واریانت‌ها)">
           <VariantEditor v-model="form.variants" :colors="colors" />
         </AdminCard>
 
-        <AdminCard title="تخفیف این محصول">
+        <AdminCard v-show="tab === 'offers'" title="تخفیف این محصول">
           <label class="product-form__check">
             <input v-model="discount.enabled" type="checkbox">
             روی این محصول تخفیف اعمال شود
@@ -77,7 +80,7 @@
           <p v-if="discountError" class="product-form__error">{{ discountError }}</p>
         </AdminCard>
 
-        <AdminCard title="مشخصات فنی">
+        <AdminCard v-show="tab === 'specs'" title="مشخصات فنی">
           <div v-for="(spec, index) in form.specs" :key="index" class="product-form__spec-row">
             <AdminInput placeholder="ویژگی (مثلاً جنس)" v-model="spec.key" />
             <AdminInput placeholder="مقدار (مثلاً پنبه)" v-model="spec.value" />
@@ -95,7 +98,7 @@
           <AdminSelect v-model="form.status" :options="statusOptions" />
         </AdminCard>
 
-        <AdminCard title="فروش ویژه">
+        <AdminCard v-show="tab === 'offers'" title="فروش ویژه">
           <template v-if="flashOffer">
             <label class="product-form__check">
               <input v-model="inFlashSale" type="checkbox">
@@ -113,16 +116,17 @@
           </p>
         </AdminCard>
 
-        <AdminCard title="برچسب‌ها">
+        <AdminCard v-show="tab === 'info'" title="برچسب‌ها">
           <TagPicker v-model="form.tags" />
           <p class="product-form__hint">از برچسب‌های ذخیره‌شده انتخاب کنید یا برچسب جدید بسازید؛ برچسب جدید برای دفعه‌ی بعد هم ذخیره می‌شود.</p>
         </AdminCard>
 
-        <AdminCard title="وزن">
+        <AdminCard v-show="tab === 'info'" title="وزن">
           <AdminInput type="number" v-model.number="form.weight" placeholder="وزن به گرم" />
         </AdminCard>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -135,6 +139,7 @@ import AdminSelect from '../../components/common/AdminSelect.vue'
 import AdminTextarea from '../../components/common/AdminTextarea.vue'
 import AdminButton from '../../components/common/AdminButton.vue'
 import TagPicker from '../../components/common/TagPicker.vue'
+import AdminTabs from '../../components/common/AdminTabs.vue'
 import { splitTagList } from '../../utils/tags'
 import { discountService } from '../../services/discount.service'
 import { flashSaleStatus } from '../../utils/flashSale'
@@ -158,6 +163,16 @@ const router = useRouter()
 
 const productId = computed(() => route.params.id)
 const isEdit = computed(() => !!productId.value)
+
+// Long form → one section at a time. Cards use v-show, so every field stays mounted and a single
+// save still sends the whole product whichever tab is open.
+const tab = ref('info')
+const tabs = computed(() => [
+  { key: 'info', label: 'اطلاعات', alert: !!(errors.name || errors.category) },
+  { key: 'media', label: 'تصاویر و ترکیب‌ها' },
+  { key: 'offers', label: 'تخفیف و فروش ویژه', alert: !!discountError.value },
+  { key: 'specs', label: 'مشخصات فنی' },
+])
 
 const loading = ref(true)
 const loadError = ref('')
@@ -268,6 +283,9 @@ function validate() {
   errors.name = form.name.trim() ? '' : 'نام محصول الزامی است'
   errors.category = form.category ? '' : 'انتخاب دسته‌بندی الزامی است'
   discountError.value = validateProductDiscount(discount)[0] || ''
+  // Take the admin to the section that needs fixing instead of failing on a tab they cannot see.
+  if (errors.name || errors.category) tab.value = 'info'
+  else if (discountError.value) tab.value = 'offers'
   return !errors.name && !errors.category && !discountError.value
 }
 

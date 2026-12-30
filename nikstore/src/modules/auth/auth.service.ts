@@ -1,3 +1,4 @@
+import { SESSION_TTL_MS, SESSION_TTL_SECONDS } from './session.constants';
 import {
   BadRequestException,
   ForbiddenException,
@@ -372,12 +373,12 @@ export class AuthService {
       { ...payload, jti: randomUUID() },
       {
         secret: this.configService.get<string>('jwt.refreshSecret')!,
-        expiresIn: this.configService.get('jwt.refreshExpiresIn'),
+        expiresIn: SESSION_TTL_SECONDS,
       },
     );
 
     const hashedToken = this.hashToken(refreshToken);
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     await this.rtModel.create({
       userId: user._id,
       token: hashedToken,

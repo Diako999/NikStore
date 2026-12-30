@@ -14,4 +14,14 @@ export class MockPushChannel extends PushNotificationChannel {
     );
     return Promise.resolve();
   }
+
+  sendToUsers(
+    userIds: string[],
+    payload: Omit<ChannelPayload, 'userId'>,
+  ): Promise<void> {
+    this.logger.log(
+      `🔔 [MOCK PUSH] → ${userIds.length} users | ${payload.title}: ${payload.body}`,
+    );
+    return Promise.resolve();
+  }
 }

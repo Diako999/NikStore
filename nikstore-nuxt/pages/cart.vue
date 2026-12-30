@@ -50,12 +50,16 @@
                   type="button"
                   class="qty-stepper__btn"
                   aria-label="افزایش تعداد"
+                  :disabled="cartStore.atStockLimit(item)"
                   @click="inc(item)"
                 >
                   <AppIcon name="plus" :size="13" :stroke-width="2" />
                 </button>
               </div>
             </div>
+            <p v-if="cartStore.atStockLimit(item)" class="cart-item__limit">
+              حداکثر موجودی: {{ toPersianDigits(item.stock) }} عدد
+            </p>
           </div>
 
           <button
@@ -100,6 +104,7 @@ function lineKey(item) {
 }
 
 function inc(item) {
+  if (cartStore.atStockLimit(item)) return
   cartStore.updateQty(item.productId, item.variantId, item.qty + 1)
 }
 
@@ -116,6 +121,9 @@ function remove(item) {
 .cart-page {
   padding: 18px 18px 32px;
 }
+
+.cart-item__limit { margin: 6px 0 0; font-size: 11.5px; color: #E0A855; }
+.qty-stepper__btn:disabled { opacity: .35; cursor: not-allowed; }
 
 .cart-header {
   display: flex;

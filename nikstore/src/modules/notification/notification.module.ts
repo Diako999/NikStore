@@ -18,7 +18,11 @@ import {
   SmsNotificationChannel,
 } from './channels/notification-channel.abstract';
 import { MockSmsChannel } from './channels/mock-sms.channel';
-import { MockPushChannel } from './channels/mock-push.channel';
+import { WebPushChannel } from './channels/web-push.channel';
+import {
+  PushSubscriptionRecord,
+  PushSubscriptionSchema,
+} from './entities/push-subscription.schema';
 import { KavenegarSmsChannel } from './channels/kavenegar-sms.channel';
 import { DynamicSmsChannel } from './channels/dynamic-sms.channel';
 import { SettingsModule } from '../settings/settings.module';
@@ -29,6 +33,7 @@ import { SettingsModule } from '../settings/settings.module';
       { name: Notification.name, schema: NotificationSchema },
       { name: BroadcastLog.name, schema: BroadcastLogSchema },
       { name: SmsLog.name, schema: SmsLogSchema },
+      { name: PushSubscriptionRecord.name, schema: PushSubscriptionSchema },
     ]),
     GatewayModule,
     SettingsModule,
@@ -41,7 +46,8 @@ import { SettingsModule } from '../settings/settings.module';
     KavenegarSmsChannel,
     DynamicSmsChannel,
     { provide: SmsNotificationChannel, useExisting: DynamicSmsChannel },
-    { provide: PushNotificationChannel, useClass: MockPushChannel },
+    WebPushChannel,
+    { provide: PushNotificationChannel, useExisting: WebPushChannel },
   ],
   exports: [NotificationService],
 })

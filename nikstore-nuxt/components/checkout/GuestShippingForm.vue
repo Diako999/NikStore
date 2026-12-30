@@ -12,14 +12,7 @@
         <span>شماره موبایل</span>
         <input v-model.trim="model.recipientPhone" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxxx" autocomplete="tel">
       </label>
-      <label class="gf">
-        <span>استان</span>
-        <input v-model.trim="model.province" type="text" maxlength="50" autocomplete="address-level1">
-      </label>
-      <label class="gf">
-        <span>شهر</span>
-        <input v-model.trim="model.city" type="text" maxlength="50" autocomplete="address-level2">
-      </label>
+      <ProvinceCitySelect v-model:province="model.province" v-model:city="model.city" variant="gf" />
       <label class="gf gf--full">
         <span>خیابان</span>
         <input v-model.trim="model.street" type="text" maxlength="100" autocomplete="address-line1">
@@ -37,6 +30,7 @@
 </template>
 
 <script setup>
+import ProvinceCitySelect from '~/components/checkout/ProvinceCitySelect.vue'
 // `model` is a reactive object owned by the checkout page.
 defineProps({ model: { type: Object, required: true } })
 </script>

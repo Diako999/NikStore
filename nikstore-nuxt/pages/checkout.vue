@@ -227,6 +227,21 @@ function validateGuestForm() {
   return ''
 }
 
+// Last look before ordering: re-read live stock. If the shop has less than the cart holds (someone
+// else bought it meanwhile) the cart is trimmed and the customer must confirm the new quantities.
+async function stockStillCovers() {
+  await cartStore.refreshPrices().catch(() => {})
+  if (!cartStore.items.length) {
+    router.replace('/cart')
+    return false
+  }
+  if (cartStore.stockChanges.length) {
+    placeError.value = 'موجودی برخی کالاها تغییر کرد و سبد خرید به‌روز شد؛ لطفاً آن را بررسی و دوباره ثبت کنید.'
+    return false
+  }
+  return true
+}
+
 async function placeGuestOrder() {
   const problem = validateGuestForm()
   if (problem) {
@@ -236,6 +251,10 @@ async function placeGuestOrder() {
   placingOrder.value = true
   placeError.value = ''
   try {
+    if (!(await stockStillCovers())) {
+      placingOrder.value = false
+      return
+    }
     const { data } = await orderService.createGuest({
       items: cartStore.items.map((i) => ({
         productId: i.productId,
@@ -271,6 +290,12 @@ async function placeOrder() {
   placingOrder.value = true
   placeError.value = ''
   try {
+    if (!(await stockStillCovers())) {
+      // the server cart must match the trimmed local one before the customer tries again
+      if (cartStore.items.length) await syncCartToServer().catch(() => {})
+      placingOrder.value = false
+      return
+    }
     const payload = { addressId: selectedAddressId.value }
     const code = couponCode.value.trim()
     if (code) payload.couponCode = code

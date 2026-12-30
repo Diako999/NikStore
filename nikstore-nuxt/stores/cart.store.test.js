@@ -177,3 +177,57 @@ describe('cart store — live price refresh', () => {
     expect(cart.items.map((i) => i.productId)).toEqual(['p1', 'p2'])
   })
 })
+
+describe('cart store — never more than the shop has', () => {
+  const product = (variants) => ({ data: { variants } })
+
+  it('addItem stops at the stock and reports how many it really added', async () => {
+    const cart = await freshStore()
+    expect(cart.addItem(shorts({ qty: 5, stock: 3 }))).toBe(3)
+    expect(cart.items[0].qty).toBe(3)
+    // already at the limit: nothing more can be added
+    expect(cart.addItem(shorts({ qty: 1, stock: 3 }))).toBe(0)
+    expect(cart.items[0].qty).toBe(3)
+  })
+
+  it('adding the same variant again only fills the remaining stock', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ qty: 2, stock: 4 }))
+    expect(cart.addItem(shorts({ qty: 5, stock: 4 }))).toBe(2)
+    expect(cart.items[0].qty).toBe(4)
+  })
+
+  it('updateQty cannot go above the stock the line knows about', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ qty: 1, stock: 2 }))
+    cart.updateQty('p1', 'v-green-6', 9)
+    expect(cart.items[0].qty).toBe(2)
+    expect(cart.atStockLimit(cart.items[0])).toBe(true)
+  })
+
+  it('a line with unknown stock is not capped until the live stock is read', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ qty: 1 }))
+    cart.updateQty('p1', 'v-green-6', 7)
+    expect(cart.items[0].qty).toBe(7)
+    await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 390000, stock: 4 }]))
+    expect(cart.items[0]).toMatchObject({ qty: 4, stock: 4 })
+    expect(cart.stockChanges).toEqual([{ name: 'شلوارک', from: 7, to: 4 }])
+  })
+
+  it('removes a line whose variant sold out and says so', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ qty: 2, stock: 5 }))
+    await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 390000, stock: 0 }]))
+    expect(cart.items).toHaveLength(0)
+    expect(cart.stockChanges).toEqual([{ name: 'شلوارک', from: 2, to: 0 }])
+  })
+
+  it('leaves quantities alone when the stock still covers them', async () => {
+    const cart = await freshStore()
+    cart.addItem(shorts({ qty: 2, stock: 5 }))
+    await cart.refreshPrices(async () => product([{ _id: 'v-green-6', price: 390000, stock: 9 }]))
+    expect(cart.items[0]).toMatchObject({ qty: 2, stock: 9 })
+    expect(cart.stockChanges).toEqual([])
+  })
+})

@@ -17,7 +17,9 @@
           class="otp__box"
           type="tel"
           inputmode="numeric"
-          maxlength="1"
+          :autocomplete="i === 0 ? 'one-time-code' : 'off'"
+          :name="i === 0 ? 'otp' : undefined"
+          :aria-label="`رقم ${i + 1} کد تایید`"
           @input="onDigitInput(i, $event)"
           @keydown="onKeydown(i, $event)"
           @paste="onPaste"
@@ -41,7 +43,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authService } from '~/services/auth.service'
 import { useAuthStore } from '~/stores/auth.store'
@@ -73,18 +75,59 @@ const loading = ref(false)
 const resending = ref(false)
 const error = ref('')
 
+let otpAbort = null
+
 onMounted(() => {
   nextTick(() => inputs.value[0]?.focus())
   startCooldown()
+  listenForSms()
 })
-onUnmounted(() => { if (timer) clearInterval(timer) })
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+  otpAbort?.abort()
+})
+
+// Fills the boxes from a whole code at once (SMS autofill, paste, the Web OTP API).
+function fillCode(text, from = 0) {
+  const chars = String(text).replace(/\D/g, '').slice(0, 6 - from).split('')
+  if (!chars.length) return
+  chars.forEach((ch, i) => { digits.value[from + i] = ch })
+  error.value = ''
+  nextTick(() => inputs.value[Math.min(from + chars.length, 5)]?.focus())
+}
+
+// Android Chrome can read the code straight from the incoming SMS (Web OTP API) — the user types
+// nothing. It needs the SMS to end with «@<site domain> #<code>»; where that is not the case, or
+// the browser does not support it, the keyboard's SMS suggestion / manual typing still work.
+async function listenForSms() {
+  if (typeof window === 'undefined' || !('OTPCredential' in window)) return
+  otpAbort = new AbortController()
+  try {
+    const cred = await navigator.credentials.get({ otp: { transport: ['sms'] }, signal: otpAbort.signal })
+    if (cred?.code) fillCode(cred.code)
+  } catch {
+    // dismissed, aborted or unsupported — typing still works
+  }
+}
 
 function onDigitInput(index, event) {
   const raw = event.target.value.replace(/\D/g, '')
+  if (raw.length > 1) {
+    // the whole code arrived in one box (SMS autofill)
+    event.target.value = ''
+    digits.value[index] = ''
+    fillCode(raw, index === 0 ? 0 : index)
+    return
+  }
   digits.value[index] = raw.slice(-1)
   error.value = ''
   if (raw && index < 5) inputs.value[index + 1]?.focus()
 }
+
+// The moment the sixth digit is in, log in — no button press needed.
+watch(code, (c) => {
+  if (c.length === 6 && !loading.value) onSubmit()
+})
 
 function onKeydown(index, event) {
   if (event.key === 'Backspace' && !digits.value[index] && index > 0) {
@@ -93,11 +136,10 @@ function onKeydown(index, event) {
 }
 
 function onPaste(event) {
-  const text = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6)
+  const text = (event.clipboardData?.getData('text') || '').replace(/\D/g, '')
   if (!text) return
   event.preventDefault()
-  text.split('').forEach((ch, i) => { digits.value[i] = ch })
-  nextTick(() => inputs.value[Math.min(text.length, 5)]?.focus())
+  fillCode(text)
 }
 
 async function onSubmit() {

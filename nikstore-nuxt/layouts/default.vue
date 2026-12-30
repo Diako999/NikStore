@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <AnnouncementBar />
+    <AnnouncementBar :pinned="route.path === '/'" />
     <slot />
     <AppFooter />
     <ScrollTopButton />
@@ -18,6 +18,7 @@ import AnnouncementBar from '~/components/ui/AnnouncementBar.vue'
 import { useCartStore } from '~/stores/cart.store'
 
 const cartStore = useCartStore()
+const route = useRoute()
 </script>
 
 <style scoped>

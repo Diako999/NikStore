@@ -26,7 +26,7 @@ export class Review {
   @Prop({ trim: true, minlength: 2, maxlength: 100, default: '' })
   title: string;
 
-  @Prop({ required: true, trim: true, minlength: 20, maxlength: 1000 })
+  @Prop({ required: true, trim: true, minlength: 5, maxlength: 1000 })
   body: string;
 
   @Prop({ type: [String], default: [] })

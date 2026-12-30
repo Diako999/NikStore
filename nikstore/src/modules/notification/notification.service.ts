@@ -117,6 +117,17 @@ export class NotificationService {
     return notif.toObject();
   }
 
+  // Phone/desktop push for a broadcast — fire-and-forget so a slow push service never delays the admin.
+  private pushToUsers(
+    userIds: string[],
+    payload: { title: string; body: string; data?: Record<string, any> },
+  ): void {
+    this.pushChannel.sendToUsers(userIds, payload).catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Broadcast push failed: ${message}`);
+    });
+  }
+
   // ── User: Get notifications ───────────────────────────────────
   async getUserNotifications(
     userId: string,
@@ -224,6 +235,10 @@ export class NotificationService {
 
       if (docs.length > 0) {
         await this.notifModel.insertMany(docs, { ordered: false });
+        this.pushToUsers(
+          users.map((u) => u._id.toString()),
+          { title: dto.title, body: dto.body, data: dto.data },
+        );
         // Emit a single WebSocket event to the `broadcast` room so all connected
         // users see the notification in real-time without polling the DB.
         try {
@@ -392,6 +407,10 @@ export class NotificationService {
     }));
 
     await this.notifModel.insertMany(docs, { ordered: false });
+    this.pushToUsers(
+      users.map((u) => u._id.toString()),
+      { title, body, data },
+    );
 
     // Real-time WebSocket emit — best-effort
     try {
