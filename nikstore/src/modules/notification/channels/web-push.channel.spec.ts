@@ -10,7 +10,7 @@ jest.mock('web-push', () => ({
 const sendNotification = webpush.sendNotification as jest.Mock;
 
 const sub = (n: number) => ({
-  endpoint: `https://push.example/${n}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
   p256dh: 'p',
   auth: 'a',
 });
@@ -97,7 +97,7 @@ describe('WebPushChannel', () => {
       body: 'b',
     });
     expect(subModel.deleteMany).toHaveBeenCalledWith({
-      endpoint: { $in: ['https://push.example/1'] },
+      endpoint: { $in: ['https://fcm.googleapis.com/fcm/send/1'] },
     });
   });
 
@@ -113,17 +113,54 @@ describe('WebPushChannel', () => {
     const uid = new Types.ObjectId().toString();
     await channel.subscribe(
       uid,
-      { endpoint: 'https://e', keys: { p256dh: 'p', auth: 'a' } },
+      {
+        endpoint: 'https://fcm.googleapis.com/e',
+        keys: { p256dh: 'p', auth: 'a' },
+      },
       'UA',
     );
     expect(subModel.updateOne).toHaveBeenCalledWith(
-      { endpoint: 'https://e' },
+      { endpoint: 'https://fcm.googleapis.com/e' },
       expect.anything(),
       { upsert: true },
     );
-    await channel.unsubscribe(uid, 'https://e');
+    await channel.unsubscribe(uid, 'https://fcm.googleapis.com/e');
     expect(subModel.deleteOne).toHaveBeenCalledWith(
-      expect.objectContaining({ endpoint: 'https://e' }),
+      expect.objectContaining({ endpoint: 'https://fcm.googleapis.com/e' }),
     );
+  });
+
+  it('refuses to register an endpoint that is not a push service', async () => {
+    const { channel, subModel } = build();
+    await expect(
+      channel.subscribe(
+        new Types.ObjectId().toString(),
+        {
+          endpoint: 'https://169.254.169.254/latest',
+          keys: { p256dh: 'p', auth: 'a' },
+        },
+        'UA',
+      ),
+    ).rejects.toThrow('Invalid push endpoint');
+    expect(subModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('never calls a stored endpoint that is not a push service, and forgets it', async () => {
+    sendNotification.mockResolvedValue({});
+    const bad = {
+      endpoint: 'https://internal.local/hook',
+      p256dh: 'p',
+      auth: 'a',
+    };
+    const { channel, subModel } = build(true, [bad, sub(1)]);
+    await channel.send({
+      userId: new Types.ObjectId().toString(),
+      title: 't',
+      body: 'b',
+    });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(subModel.deleteMany).toHaveBeenCalledWith({
+      endpoint: { $in: ['https://internal.local/hook'] },
+    });
   });
 });

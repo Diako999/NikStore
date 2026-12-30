@@ -2,10 +2,11 @@ import { Type } from 'class-transformer';
 import {
   IsNotEmptyObject,
   IsString,
-  Matches,
   MaxLength,
+  ValidateBy,
   ValidateNested,
 } from 'class-validator';
+import { isPushEndpoint } from '../push-endpoint';
 
 class PushKeysDto {
   @IsString()
@@ -17,12 +18,18 @@ class PushKeysDto {
   auth: string;
 }
 
-// The browser's PushSubscription.toJSON(). Only real push services (https) are accepted so a
-// subscription can never make the server call an arbitrary address.
+// The browser's PushSubscription.toJSON(). Only the real browser push services are accepted (see
+// push-endpoint.ts) so a subscription can never make the server call an arbitrary address.
 export class PushSubscribeDto {
   @IsString()
   @MaxLength(1024)
-  @Matches(/^https:\/\//, { message: 'endpoint must be an https URL' })
+  @ValidateBy({
+    name: 'isPushEndpoint',
+    validator: {
+      validate: isPushEndpoint,
+      defaultMessage: () => 'endpoint must be a browser push service URL',
+    },
+  })
   endpoint: string;
 
   @IsNotEmptyObject()

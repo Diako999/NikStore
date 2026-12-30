@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -7,6 +12,7 @@ import {
   ChannelPayload,
   PushNotificationChannel,
 } from './notification-channel.abstract';
+import { isPushEndpoint } from '../push-endpoint';
 import {
   PushSubscriptionDocument,
   PushSubscriptionRecord,
@@ -71,6 +77,9 @@ export class WebPushChannel
     sub: { endpoint: string; keys: { p256dh: string; auth: string } },
     userAgent = '',
   ): Promise<void> {
+    if (!isPushEndpoint(sub.endpoint)) {
+      throw new BadRequestException('Invalid push endpoint');
+    }
     // Upsert on the device's endpoint: signing in as someone else on the same phone moves it.
     await this.subModel.updateOne(
       { endpoint: sub.endpoint },
@@ -162,7 +171,13 @@ export class WebPushChannel
     };
 
     for await (const sub of cursor) {
-      batch.push(sub as PushSubscriptionRecord);
+      const record = sub as PushSubscriptionRecord;
+      // Never call a stored endpoint that is not a real push service (defence in depth).
+      if (!isPushEndpoint(record.endpoint)) {
+        dead.push(record.endpoint);
+        continue;
+      }
+      batch.push(record);
       if (batch.length >= BATCH) await flush();
     }
     if (batch.length) await flush();
